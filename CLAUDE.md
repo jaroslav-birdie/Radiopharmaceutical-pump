@@ -116,12 +116,11 @@ adresa `0x50`) paralelně s OLED.
 
 | Vývod | Připojeno | Účel |
 |-------|-----------|------|
-| **CIN1** | **spodní** kruhová elektroda, obepínající téměř celý obvod lahvičky | hlídání **dolní (minimální/kritické) hladiny** – prudký pokles signálu = hladina klesla na/pod kritickou mez |
-| **CIN2** | svislá elektroda | kontrola **pohybu hladiny** – při plnění i vytlačování se signál musí měnit (detekce stagnace) |
-| **CIN3** | **horní** kruhová elektroda, obepínající téměř celý obvod lahvičky | hlídání **horní kritické hladiny** |
+| **CIN1** | **spodní** kruhová elektroda, obepínající téměř celý obvod lahvičky | hlídání **dolní (minimální/kritické) hladiny** – absolutní nouzová brzda, prudký pokles signálu = hladina klesla na/pod kritickou mez |
+| **CIN3** | **horní** kruhová elektroda, obepínající téměř celý obvod lahvičky | spolu s CIN1 vymezuje **okno mezi prstenci**, ve kterém se primárně hledá skutečná kritická hladina |
 | **SHLD1** | opletení **všech** koaxiálních kabelů | aktivní stínění kabeláže |
 | **SHLD2** | plošné elektrody naproti sobě, **výš než CIN1 i CIN3** | **aktivní shield** snímacího prostoru |
-| CIN4 | nepoužito | volné |
+| CIN2, CIN4 | nepoužito | svislá elektroda (CIN2) zrušena – nedávala použitelný signál; CIN4 volné |
 
 > **`SHLD1`/`SHLD2` se nekonfigurují.** Jsou to trvale buzené výstupy, které
 > kopírují potenciál snímací elektrody – v registrové mapě pro ně nic není.
