@@ -1,14 +1,15 @@
-# Test 1 – profil signálu při vytlačování vzduchem
+# Test 2 (dva prstence) – profil signálu při vytlačování vzduchem
 
-První měření nové série. Předchozí data vznikla **odsáváním kapaliny stříkačkou** —
-tvrdý, přesný pohyb hladiny bez stlačitelného členu. Ukázalo se, že na
-vytlačování **vzduchem** přenositelná nejsou, protože mezi motorem a hladinou
-je stlačitelný sloupec a tlak působí na signál stejným řádem jako hladina sama.
+Pokračování testu 1 na nové geometrii elektrod: svislá elektroda (CIN2) byla
+zrušena, nedávala použitelný signál. Místo ní je teď **druhý prstenec** —
+CIN3 nahoře, CIN1 beze změny dole. Mezi nimi je okno, ve kterém se má
+primárně hledat skutečná kritická hladina; CIN1 samotný zůstává jako
+**absolutní nouzová brzda** pro případ úplného selhání detekce v okně.
 
-Tenhle test má odpovědět na jedinou otázku:
+Tenhle test má odpovědět na otázku:
 
-> **Existuje při vytlačování vzduchem na CIN1 rozpoznatelný přechod přes
-> kritickou hladinu, a jak je velký proti tlakovému artefaktu?**
+> **Jak se CIN1 a CIN3 chovají při vytlačování vzduchem, když hladina
+> prochází oknem mezi nimi, a jak velký je rozdíl proti tlakovému artefaktu?**
 
 Nic se nedetekuje. Žádný klouzavý průměr, žádný práh, žádná ochrana proti rušení,
 žádné rozhodování. Jen syrová data. Vyhlazení, práh i vzorkovací frekvence se
@@ -49,9 +50,9 @@ a znovu **otevírá** až těsně před návratem k tlačení — lahvička je t
 dobu doplnění uzavřená z obou stran, nejen ze strany vzduchu. V prvním běhu
 testu 1 zůstával pacientský ventil při doplnění otevřený a C1 ve fázi `a`
 kvůli tomu dál klesalo (zbytkový tlak měl pořád kudy tlačit kapalinu
-k pacientovi) — to je teď opravené. Pořadí zavírání/otevírání odpovídá
-plánovanému chování při detekci kritické hladiny: pacient se zavírá jako
-první, otevírá jako poslední.
+k pacientovi) — to bylo opraveno v rerunu testu 1 a zůstává tak i zde.
+Pořadí zavírání/otevírání odpovídá plánovanému chování při detekci
+kritické hladiny: pacient se zavírá jako první, otevírá jako poslední.
 
 ### Proč je náplň nastavená na celou stříkačku (10 ml), ne na část
 
@@ -95,12 +96,12 @@ vzduch neměl kam uniknout.
 ## Formát logu
 
 ```
-cyklus;t_ms;faze;vytlaceno_ml;C1;C2
+cyklus;t_ms;faze;vytlaceno_ml;C1;C3
 ```
 
 - `t_ms` je **relativní k začátku cyklu** — cykly jsou tak přímo porovnatelné
 - `vytlaceno_ml` je kumulativně vytlačený vzduch v rámci cyklu (přes doplnění)
-- `C1`, `C2` v pF, **bez jakékoli filtrace**
+- `C1` (dolní prstenec), `C3` (horní prstenec) v pF, **bez jakékoli filtrace**
 
 Znaky fáze: `v` přejezd ventilu · `k` klid před tlačením · `w` **tlačení** ·
 `a` nasávání vzduchu · `e` ustálení po přepnutí · `d` klid pod tlakem ·
@@ -124,7 +125,7 @@ Při 9600 Bd zabere log zhruba 700 B/s ze 960 B/s, což se vejde i s rezervou.
 Zachycení logu:
 
 ```
-tools/serial_log.py /dev/ttyUSB0 test1.csv
+tools/serial_log.py /dev/ttyUSB0 test2.csv
 ```
 
 Skript zapisuje po řádcích a zároveň propouští, co napíšeš, na sériovou linku —
@@ -170,4 +171,7 @@ arduino-cli compile --fqbn arduino:avr:uno tools/air_push_profile
 Poslední ověřený překlad (`avr-g++`, `arduino-cli` v tomto prostředí není
 dostupné — čísla proto nejsou přímo srovnatelná s dřívějším překladem, který
 neprováděl stejné odstranění nepoužitých sekcí): **Flash 18 006 B (54,9 %),
-SRAM 504 B (24,6 %)**, bez varování.
+SRAM 504 B (24,6 %)**, bez varování. Toto číslo je z verze s CIN1+CIN2 (test 1)
+— přechod na CIN1+CIN3 mění jen hodnoty konstant a proměnných, ne jejich počet
+ani typ, takže se neočekává měřitelná změna. Překlad po přechodu na CIN1+CIN3
+nebyl ověřen (Arduino jádro nejde v tomto prostředí stáhnout).

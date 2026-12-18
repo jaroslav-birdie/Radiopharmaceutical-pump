@@ -1,9 +1,15 @@
 // ============================================================
-//  TEST 1 (nova serie) – PROFIL SIGNALU PRI VYTLACOVANI VZDUCHEM
+//  TEST 2 (dva prstence) – PROFIL SIGNALU PRI VYTLACOVANI VZDUCHEM
 //
-//  Otazka, na kterou ma odpovedet: existuje pri vytlacovani VZDUCHEM
-//  na CIN1 rozpoznatelny prechod pres kritickou hladinu, a jak je velky
-//  proti tlakovemu artefaktu?
+//  Nova geometrie elektrod: svisla elektroda (CIN2) byla zrusena (nedavala
+//  pouzitelny signal), misto ni pribyl DRUHY prstenec - CIN3 nahore, CIN1
+//  dole beze zmeny. Mezi nimi je okno, ve kterem se ma hledat skutecna
+//  kriticka hladina; CIN1 samotny zustava jako absolutni nouzova brzda
+//  pro pripad, ze by primarni detekce v okne selhala.
+//
+//  Otazka, na kterou ma odpovedet: jak se CIN1 a CIN3 chovaji pri
+//  vytlacovani VZDUCHEM, kdyz hladina prochazi oknem mezi nimi, a jak
+//  velky je rozdil proti tlakovemu artefaktu?
 //
 //  Tenhle sketch NIC NEDETEKUJE. Zadny klouzavy prumer, zadny prah,
 //  zadna ochrana proti ruseni, zadne rozhodovani. Jen syrova data.
@@ -79,7 +85,11 @@
 #define RAW_PER_PF        524288.0f
 #define RAW_NEAR_FULL     7000000L
 
-#define N_CH              2   // CIN1 + CIN2
+#define N_CH              2   // CIN1 (dolni prstenec) + CIN3 (horni prstenec)
+                               // CHA indexuje primo cislo CIN vstupu (0=CIN1,
+                               // 1=CIN2, 2=CIN3) - CIN2 (svisla elektroda) je
+                               // zrusena, druhy kanal proto miri na index 2.
+static const uint8_t CIN_OF_CH[N_CH] = { 0, 2 };
 
 // ---------- piny (shodne s config.h hlavniho firmware) ----------
 #define PIN_AIR_STEP      4
@@ -188,7 +198,7 @@ static void applyConfig() {
     uint16_t measMask = 0;
     for (uint8_t i = 0; i < N_CH; i++) {
         writeReg(REG_CONF_MEAS1 + i,
-                 ((uint16_t)i << 13) | (0x4 << 10) | ((uint16_t)capdac[i] << 5));
+                 ((uint16_t)CIN_OF_CH[i] << 13) | (0x4 << 10) | ((uint16_t)capdac[i] << 5));
         measMask |= (uint16_t)1 << (7 - i);
     }
     writeReg(REG_FDC_CONF, (3 << 10) | (1 << 8) | measMask);   // 400 S/s, REPEAT
@@ -299,18 +309,18 @@ static bool abortRequested() {
 //       d=klid po dojezdu (jeste pod tlakem)  o=klid po odvzdusneni (atm. tlak)
 static void logSample(char phase) {
     float c1 = readPf(0);
-    float c2 = readPf(1);
+    float c3 = readPf(1);
     Serial.print(cycleNo);
     Serial.print(';'); Serial.print(millis() - cycleT0);
     Serial.print(';'); Serial.print(phase);
     Serial.print(';'); Serial.print(pushedMl(), 3);
     Serial.print(';'); Serial.print(c1, 4);
-    Serial.print(';'); Serial.println(c2, 4);
+    Serial.print(';'); Serial.println(c3, 4);
 }
 
 static void printLogHeader() {
-    Serial.println(F("# cyklus;t_ms;faze;vytlaceno_ml;C1;C2"));
-    Serial.println(F("# t_ms je relativni k zacatku cyklu; C1/C2 v pF, BEZ filtrace"));
+    Serial.println(F("# cyklus;t_ms;faze;vytlaceno_ml;C1;C3"));
+    Serial.println(F("# t_ms je relativni k zacatku cyklu; C1/C3 v pF, BEZ filtrace"));
 }
 
 // ============================================================
@@ -525,8 +535,8 @@ static void runSeries() {
 //  Diagnostika a prikazy
 // ============================================================
 static void printInfo() {
-    Serial.print(F("# CAPDAC1=")); Serial.print(capdac[0]);
-    Serial.print(F(" CAPDAC2=")); Serial.println(capdac[1]);
+    Serial.print(F("# CAPDAC_C1=")); Serial.print(capdac[0]);
+    Serial.print(F(" CAPDAC_C3=")); Serial.println(capdac[1]);
     Serial.print(F("# samplePeriodMs=")); Serial.print(samplePeriodMs);
     Serial.print(F(" (")); Serial.print(1000 / samplePeriodMs);
     Serial.println(F(" vzorku/s)"));
