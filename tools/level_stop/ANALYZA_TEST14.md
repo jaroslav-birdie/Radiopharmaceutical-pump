@@ -38,6 +38,6 @@ Suché hodnoty C1 1,689 / C3 1,746 pF.
 
 ## Další krok
 
-Test 15: pevný práh `q0.57`, 5 cyklů 10 ml + start iterace (~7 ml), pak
-totéž s inkoustem. Potom převod do produkce (mapa CIN1 spodní / CIN3 horní,
+Test 15: pevný práh `q0.57`, 5 cyklů 10 ml + 3 cykly start iterace (~7 ml).
+Inkoust se netestuje – mění smáčivost ošetřeného skla (film), v provozu nebude. Potom převod do produkce (mapa CIN1 spodní / CIN3 horní,
 `LVL_STOP_Q_MAX 0,57`, šablona jen zápis).

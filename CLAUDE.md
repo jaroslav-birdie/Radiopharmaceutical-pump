@@ -314,7 +314,11 @@ dosedací plochy dna (= vnější dno lahvičky):
   potvrdil spodní = CIN1, horní = CIN3. Práh r 0,68…0,30 → výška 9,8…6,5 mm
   plynule (`h ≈ 3,77 + 8,57·r`, ±0,14 mm), „koleno“ z 13b se nepotvrdilo.
   **Cíl 8,7 mm ⇒ r ≈ 0,57.** Start 0,89–0,92, žádné předčasné zastavení.
-  Záloha vrchol L1 − L3 leží ≈ 4,5 mm. Zbývá opakovatelnost (q0.57) a inkoust.
+  Záloha vrchol L1 − L3 leží ≈ 4,5 mm. Zbývá opakovatelnost (q0.57, start 10 i 7 ml).
+  **Inkoust se už netestuje (18. 12.):** mění smáčivost skla – lahvičky jsou
+  ošetřené tak, aby na nich radiofarmakum ani fyziologický roztok nenechávaly
+  film; inkoust film tvoří a zpožďuje pokles signálu nad hladinou (vysvětluje
+  běhy s inkoustem 26. 11.). Výsledky s inkoustem pro provoz neplatí.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
