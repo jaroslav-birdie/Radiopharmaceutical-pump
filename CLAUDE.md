@@ -120,7 +120,7 @@ adresa `0x50`) paralelně s OLED.
 | **CIN2** | svislá elektroda | kontrola **pohybu hladiny** – při plnění i vytlačování se signál musí měnit (detekce stagnace) |
 | **CIN3** | **horní** kruhová elektroda, obepínající téměř celý obvod lahvičky | hlídání **horní kritické hladiny** |
 | **SHLD1** | opletení **všech** koaxiálních kabelů | aktivní stínění kabeláže |
-| **SHLD2** | plošné elektrody naproti sobě, **výš než CIN1** | **aktivní shield** snímacího prostoru |
+| **SHLD2** | plošné elektrody naproti sobě, **výš než CIN1 i CIN3** | **aktivní shield** snímacího prostoru |
 | CIN4 | nepoužito | volné |
 
 > **`SHLD1`/`SHLD2` se nekonfigurují.** Jsou to trvale buzené výstupy, které
