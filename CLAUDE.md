@@ -310,6 +310,11 @@ dosedací plochy dna (= vnější dno lahvičky):
   (start 0,89, 8,5 mm 0,30, 7 mm 0,255, 5,5 mm 0,23–0,24) → **test 13b**
   zastavuje podílem, r = 0,45/0,40/0,35/0,31/0,28; cíl ≈ 0,31.
   Produkční `config.h` má ještě starou mapu (CIN3 spodní) – upravit až po 13b.
+  **Test 14** (18. 12., `tools/level_stop/ANALYZA_TEST14.md`): dotykový test
+  potvrdil spodní = CIN1, horní = CIN3. Práh r 0,68…0,30 → výška 9,8…6,5 mm
+  plynule (`h ≈ 3,77 + 8,57·r`, ±0,14 mm), „koleno“ z 13b se nepotvrdilo.
+  **Cíl 8,7 mm ⇒ r ≈ 0,57.** Start 0,89–0,92, žádné předčasné zastavení.
+  Záloha vrchol L1 − L3 leží ≈ 4,5 mm. Zbývá opakovatelnost (q0.57) a inkoust.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
