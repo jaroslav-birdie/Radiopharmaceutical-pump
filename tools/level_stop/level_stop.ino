@@ -1,19 +1,21 @@
 // ============================================================
-//  TEST 13b – KALIBRACE PLNE KRUHOVYCH PRSTENCU (26. 11.)
+//  TEST 14 – SIROKE ROZMITNUTI PRAHU PODILU (hledani kolene)
 //  (studna 3/3/3 mm, prstence doplnene na cely obvod, svisla odebrana)
 //
-//  Prahy testu 9-12 (stare prstence) zastavily s novymi prstenci hladinu
-//  ve 4,5 mm misto ~8,7 mm. Test 13 (15:07) ukazal prohozenou mapu:
-//  CIN3 se pri tlaceni odkryva prvni = HORNI prstenec, CIN1 = spodni.
-//  Podil L3/L1 (horni/spodni) pak sedi staticky i dynamicky (5,5 mm:
-//  0,23 / 0,24). Test 13b zastavuje podilem a meri vysky.
+//  Test 13b (r = 0,45/0,40/0,35/0,31/0,28, 5 cyklu) zastavil VZDY presne
+//  na 7 mm - horni hrana spodniho prstence - bez ohledu na r, i kdyz
+//  skutecny pomer L3/L1 pri zastaveni presne sledoval nastaveny prah
+//  (0,276 az 0,430). Cely tenhle rozsah tedy lezi v jednom strmem
+//  "kolenu" krivky pomer<->vyska - r ho v tomhle pasmu vubec nerozlisi.
+//  Test 14 jde siroce nahoru (0,75 az 0,20), aby se koleno naslo a
+//  zastaveni se posunulo do mezery mezi prstenci (cil ~8,5 mm).
 //
 //  Vse nad PRISPEVKEM KAPALINY L = C - sucha hodnota (prazdna studna).
 //  Detekce jen s otevrenym pacientem ('p', 'w'), kose 12 vzorku, okno 8.
 //  Rychlost tlaceni vzdy 1 ml / 5 s, predtlak 3 ml (jako produkce).
-//    podil     L3/L1 (okno) <= r - r podle cyklu:
-//              cyklus 1..5 = 0,45 / 0,40 / 0,35 / 0,31 / 0,28 (q<r> = pevne)
-//              hlida se od zacatku tlaceni
+//    podil     L3/L1 (okno) <= r - r podle cyklu, viz TPL_TABLE
+//              (q<r> = pevny prah pro vsechny cykly), hlida se od
+//              zacatku tlaceni
 //    sablona   L3/max L3 - JEN ZAPIS (vypise se pri zastaveni)
 //    vrchol    L1 - L3 kleslo o 10 % vysky hrbu (zaloha)
 //    skok      L1 (kos) o 25 % niz nez vetsi ze 2 predchozich, jen po
@@ -21,8 +23,15 @@
 //  Pred tlacenim: L1 i L3 >= 0,25 pF (lahvicka), L3/L1 >= 0,60.
 //  Po kazdem zastaveni obsluha zmeri vysku hladiny -> mapa r -> vyska.
 //
-//  Staticky zebricek 'S': lahvicka s 2/3/4/5/6/7/8/10 ml (bez tlaceni),
-//  klid 5 s -> L1, L3, L3/L1 pro kazdy objem (vyska z tabulky v CLAUDE.md).
+//  Mapa kanalu (CH_LOWER_CIN/CH_UPPER_CIN) se mezi behy v minulosti
+//  nekolikrat lisila od dotykoveho testu - krok 2 v napovede ('m') proto
+//  OPAKOVAT i kdyz uz sedela minule, ne jen spolehnout na soucasne
+//  nastaveni.
+//
+//  Staticky zebricek 'S' z testu 13b uz neni potreba opakovat (viz
+//  TEST13.md) - absolutni L behem tlaceni (pretlak) vychazi ~7x vyssi
+//  nez staticky (bez tlaku), takze staticka krivka pro volbu r stejne
+//  neplati.
 //  Serial Monitor: 115200 Bd. Log si zachyt do souboru.
 // ============================================================
 #include <Arduino.h>
@@ -158,14 +167,20 @@ static_assert(((1 << CH_LOWER_CIN) | (1 << CH_VERT_CIN) | (1 << CH_UPPER_CIN)) =
 
 // ---------- parametry behu (menitelne pres Serial) ----------
 static const uint16_t samplePeriodMs = 50;   // 20 vzorku/s (DET_MED_N je na to naladen)
-static uint8_t  cycleCount     = 5;     // pocet cyklu
+static uint8_t  cycleCount     = 9;     // pocet cyklu (= velikost TPL_TABLE)
 static uint8_t  flowSecPerMl   = 5;     // rychlost tlaceni
 static float    precompManualMl = 3.0f;  // predtlak 3 ml jako produkce (r = vypocet)
 static float    tplFixed       = 0.0f;  // >0 = pevny prah podilu (q<r>), 0 = tabulka
 static float    curTpl         = 0.45f; // prah podilu L3/L1 v tomto cyklu
-// Test 13b: zastaveni podilem L3/L1 <= r. Staticky zebricek: 0,39 = 10 mm,
-// 0,30 = 8,5 mm, 0,255 = 7 mm. Zacina se vysoko (bezpecny smer).
-static const float TPL_TABLE[5] = { 0.45f, 0.40f, 0.35f, 0.31f, 0.28f };
+// Test 14: zastaveni podilem L3/L1 <= r. Test 13b (r 0,45..0,28) zastavil
+// VZDY na 7 mm (horni hrana spodniho prstence) bez ohledu na r - cely ten
+// rozsah lezi v jednom strmem "kolenu" krivky pomer<->vyska. Siroke
+// rozmitnuti nahoru (0,75..0,20), aby se koleno naslo a zastaveni se
+// posunulo do mezery mezi prstenci (cil ~8,5 mm, o 1,5 mm vys). Zacina
+// se vysoko (bezpecny smer).
+static const float TPL_TABLE[9] = { 0.75f, 0.68f, 0.62f, 0.56f, 0.50f,
+                                     0.45f, 0.38f, 0.30f, 0.20f };
+#define TPL_TABLE_N   (sizeof(TPL_TABLE) / sizeof(TPL_TABLE[0]))
 static float    profileAirMl   = 0.0f;  // >0 = PROFIL: vytlacit tolik vzduchu, detekce
                                         // jen zapisuje (stin); 0 = zastaveni detekci (v<ml>)
 
@@ -628,7 +643,7 @@ static float median(const float *src) {
 }
 
 static void detectStart() {
-    curTpl = tplFixed > 0.0f ? tplFixed : TPL_TABLE[(cycleNo - 1) % 5];
+    curTpl = tplFixed > 0.0f ? tplFixed : TPL_TABLE[(cycleNo - 1) % TPL_TABLE_N];
     Serial.print(F("# prah podilu L3/L1 r=")); Serial.println(curTpl, 2);
     accC1 = accC3 = 0; accN = 0;
     binHead = binCount = 0; prevBinC1 = prev2BinC1 = -1.0f; prevPhase = 0;
@@ -986,6 +1001,13 @@ static void runSeries() {
 // ============================================================
 //  Diagnostika a prikazy
 // ============================================================
+static void printTplTable() {
+    for (uint8_t i = 0; i < TPL_TABLE_N; i++) {
+        if (i > 0) Serial.print('/');
+        Serial.print(TPL_TABLE[i], 2);
+    }
+}
+
 static void printInfo() {
     Serial.print(F("# CAPDAC CIN1=")); Serial.print(capdac[0]);
     Serial.print(F(" CIN2=")); Serial.print(capdac[1]);
@@ -998,8 +1020,8 @@ static void printInfo() {
         Serial.print(F("# REZIM: PROFIL, vzduch na cyklus ")); Serial.print(profileAirMl, 1);
         Serial.println(F(" ml, detekce jen zapisuje (STIN)"));
     } else {
-        Serial.print(F("# REZIM test 13b: L = C - sucha, podil L3/L1 r="));
-        if (tplFixed > 0.0f) Serial.print(tplFixed, 2); else Serial.print(F("0.45/0.40/0.35/0.31/0.28"));
+        Serial.print(F("# REZIM test 14: L = C - sucha, podil L3/L1 r="));
+        if (tplFixed > 0.0f) Serial.print(tplFixed, 2); else printTplTable();
         Serial.println(F(", sablona jen zapis"));
     }
     Serial.print(F("# predtlak: "));
@@ -1021,22 +1043,24 @@ static void printInfo() {
     Serial.print(F(" ml  tared=")); Serial.println(tared ? F("ano") : F("ne"));
 }
 
-// Napoveda: postup testu 12 krok za krokem, pak prehled prikazu.
+// Napoveda: postup testu 14 krok za krokem, pak prehled prikazu.
 static void printHelp() {
-    Serial.println(F("# =============== POSTUP TESTU 13b ==============="));
+    Serial.println(F("# =============== POSTUP TESTU 14 ==============="));
     Serial.println(F("# 1) PRIPRAVA: vzduch. strikacka PLNA, ventily+strikacka"));
     Serial.println(F("#    osazene, hadicka naplnena, studna PRAZDNA, log bezi"));
     Serial.println(F("# 2) MAPA: 'm', prst na spodni / horni prstenec"));
     Serial.println(F("#    -> 16 pF musi ukazat C1 / C3 (C2 nepripojeno)."));
-    Serial.println(F("#    Jinak 'n<s><v><h>' (vychozi n123) a znovu 'm'."));
-    Serial.println(F("# 3) 'S' STATICKY: prazdna studna, pak lahvicka"));
-    Serial.println(F("#    s 2,3,4,5,6,7,8,10 ml (strikackou pridavat)"));
-    Serial.println(F("# 4) 't' = vzduchova strikacka je plna, 'i' kontrola"));
-    Serial.println(F("# 5) 'g': suche hodnoty (prazdna studna), 5 cyklu"));
-    Serial.println(F("#    po 10 ml, prah r = 0.45/0.40/0.35/0.31/0.28"));
-    Serial.println(F("# 6) po zastaveni a 30 s klidu ZMERIT vysku hladiny"));
-    Serial.println(F("# 7) hladina < 6 mm -> dalsi cykly nespoustet ('x')"));
-    Serial.println(F("# 8) log poslat jako soubor (S i g zvlast nebo spolu)"));
+    Serial.println(F("#    OPAKOVAT i kdyz uz vyslo spravne minule - mapa se"));
+    Serial.println(F("#    v minulosti mezi behy menila. Jinak 'n<s><v><h>'"));
+    Serial.println(F("#    (vychozi n123) a znovu 'm'."));
+    Serial.println(F("# 3) 't' = vzduchova strikacka je plna, 'i' kontrola"));
+    Serial.println(F("# 4) 'g': suche hodnoty (prazdna studna), 9 cyklu"));
+    Serial.print(F("#    po 10 ml, prah r = ")); printTplTable(); Serial.println();
+    Serial.println(F("#    (test 13b, r 0,45..0,28, zastavilo VZDY na 7 mm -"));
+    Serial.println(F("#    siroke rozmitnuti ma najit koleno krivky)"));
+    Serial.println(F("# 5) po zastaveni a 30 s klidu ZMERIT vysku hladiny"));
+    Serial.println(F("# 6) hladina < 6 mm -> dalsi cykly nespoustet ('x')"));
+    Serial.println(F("# 7) log poslat jako soubor"));
     Serial.println(F("# ------------------- prikazy -------------------"));
     Serial.println(F("# h napoveda  i info  f kontrola FDC  a CAPDAC  x STOP"));
     Serial.println(F("# m monitor  n<s><v><h> mapa  t plna  g start"));
@@ -1170,8 +1194,8 @@ static void handleLine() {
             break;
         case 'q': {
             float v = atof(&line[1]);
-            if (v == 0.0f || (v >= 0.2f && v <= 0.7f)) { tplFixed = v; printInfo(); }
-            else Serial.println(F("# CHYBA: q0 (tabulka) nebo q0.2..q0.7"));
+            if (v == 0.0f || (v >= 0.15f && v <= 0.8f)) { tplFixed = v; printInfo(); }
+            else Serial.println(F("# CHYBA: q0 (tabulka) nebo q0.15..q0.8"));
             break;
         }
         case '#': break;
