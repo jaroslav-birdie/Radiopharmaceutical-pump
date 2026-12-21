@@ -328,6 +328,8 @@ dosedací plochy dna (= vnější dno lahvičky):
   nezávisle na náplni; o 0,45 mm výš než předpověď z testu 14 (posun mezi
   dny). Šum v klidu 3× nižší než v testu 14. Šablona 0,65 nikde nepředběhla podíl.
   Podle nové přímky 9,14 mm = **4,76 ml**. Cíl 4,0 ml = **8,0 mm** → r ≈ 0,44–0,50.
+  **Cílový zbytek 4,0 ml (obsluha 21. 12.)** → test 16 (`tools/level_stop/TEST16.md`):
+  r = 0,47, 5× 10 ml, pauzy zkrácené jako v produkci.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,

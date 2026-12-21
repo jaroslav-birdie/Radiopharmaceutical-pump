@@ -1,11 +1,11 @@
-# Test 16 – rychlá série, výška + zbytek objemu
+# Test 16 – rychlá série, práh r = 0,47 (cíl 8,0 mm = 4 ml)
 
 ## Proč
 
-Test 15 (r = 0,57) zastavil na 9,14 ± 0,14 mm. Obsluha ale naměřila zbytek
-≈ 5,5 ml, tabulka výšek v CLAUDE.md dává pro 9,14 mm jen 4,4 ml. Cíl je
-o 1,5 ml níž. Než se práh posune, je potřeba znát skutečný vztah
-výška ↔ zbytek, proto se po každém zastavení zapisuje obojí.
+Po přeměření obou lahviček (PSMA i Lutathera) platí `h = 2,0 + 1,5·V`.
+Test 15 (r = 0,57) zastavil na 9,14 mm = 4,76 ml. **Cíl je zbytek 4,0 ml =
+8,0 mm.** Práh podle testu 14 (0,50 → 8,0 mm) a testu 15 (posun +0,5 mm,
+→ 0,44) leží v rozmezí 0,44–0,50 → test 16 s **r = 0,47** (výchozí ve sketchi).
 
 ## Co je jinak (zrychlení, jako produkce)
 
@@ -25,7 +25,8 @@ Strojový čas cyklu ≈ 1 min místo ≈ 2,5 min.
 
 1. Nahrát sketch, Serial Monitor 115200 Bd, log do souboru.
 2. `m` – dotykový test (spodní → C1, horní → C3).
-3. `q<r>` – práh podle výsledku měření objemů (výchozí 0,57), `t`, `i`.
+3. `t`, `i` (kontrola: `r=0.47`, `cykly=5`).
 4. `g` – suché hodnoty, 5 cyklů po 10 ml.
-5. Po zastavení poslat **výšku [mm] a zbytek [ml]**, např. `8.5 4.2`.
-6. Hladina pod 6 mm → další cykly nespouštět (`x`).
+5. Po zastavení poslat **výšku hladiny [mm]** (zbytek objemu se kvůli
+   smáčení stěn měří špatně).
+6. Hladina pod 7 mm → další cykly nespouštět (`x`).

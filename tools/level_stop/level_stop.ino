@@ -2,10 +2,10 @@
 //  TEST 16 – RYCHLA SERIE, VYSKA + ZBYTEK OBJEMU (21. 12.)
 //  (studna 3/3/3 mm, prstence na cely obvod, spodni CIN1, horni CIN3)
 //
-//  Test 15 (r = 0,57): 9,14 +- 0,14 mm, obsluha ale namerila zbytek
-//  ~5,5 ml (tabulka vysek dava 4,4 ml) -> cil o 1,5 ml niz. Test 16:
-//  5 cyklu po 10 ml, prah q<r> podle mereni obsluhy (vychozi 0,57),
-//  po zastaveni se zapisuje vyska I zbytek objemu.
+//  Test 15 (r = 0,57): 9,14 +- 0,14 mm = 4,76 ml (h = 2,0 + 1,5 V, obe
+//  lahvicky). Cil zbytek 4,0 ml = 8,0 mm -> r ~ 0,44..0,50 (testy 14/15).
+//  Test 16: 5 cyklu po 10 ml, prah r = 0,47 (q<r> = jiny), po zastaveni
+//  se zapisuje vyska (zbytek objemu jen orientacne - smaceni sten).
 //  Pauzy zkracene jako v produkci: klid pred tlacenim 2 s, predtlak 3 ml
 //  4x rychleji a hned otevreni pacienta, tlaceni po dojezdu ventilu (1 s),
 //  po zastaveni hned odvzdusneni, klid 3 s, nasati 4x rychleji.
@@ -173,7 +173,7 @@ static const uint16_t samplePeriodMs = 50;   // 20 vzorku/s (DET_MED_N je na to 
 static uint8_t  cycleCount     = 5;     // test 16: 5x 10 ml
 static uint8_t  flowSecPerMl   = 5;     // rychlost tlaceni
 static float    precompManualMl = 3.0f;  // predtlak 3 ml jako produkce (r = vypocet)
-static float    tplFixed       = 0.57f; // >0 = pevny prah podilu (q<r>), 0 = tabulka (test 14)
+static float    tplFixed       = 0.47f; // >0 = pevny prah podilu (q<r>), 0 = tabulka (test 14)
 static float    curTpl         = 0.45f; // prah podilu L3/L1 v tomto cyklu
 // Test 14: zastaveni podilem L3/L1 <= r. Test 13b (r 0,45..0,28) zastavil
 // VZDY na 7 mm (horni hrana spodniho prstence) bez ohledu na r - cely ten
@@ -923,7 +923,7 @@ static bool runCycle(uint8_t n) {
     Serial.print(F("# cyklus ")); Serial.print(n);
     Serial.println(F(" hotov"));
 
-    if (!profile && !waitConfirm(F("ZMERIT vysku [mm] a zbytek [ml], poslat napr. 8.5 4.2"))) return false;
+    if (!profile && !waitConfirm(F("ZMERIT vysku hladiny [mm], poslat cislo"))) return false;
     if (step) {
         Serial.println(F("# serie ukoncena skokem C1"));
         return false;
@@ -1060,10 +1060,10 @@ static void printHelp() {
     Serial.println(F("#    v minulosti mezi behy menila. Jinak 'n<s><v><h>'"));
     Serial.println(F("#    (vychozi n123) a znovu 'm'."));
     Serial.println(F("# 3) 't' = vzduchova strikacka je plna, 'i' kontrola"));
-    Serial.println(F("# 4) 'q<r>' prah podilu (vychozi 0.57), 'g': suche"));
+    Serial.println(F("# 4) 'q<r>' prah podilu (vychozi 0.47), 'g': suche"));
     Serial.println(F("#    hodnoty (prazdna studna), 5 cyklu po 10 ml"));
-    Serial.println(F("# 5) po zastaveni ZMERIT vysku i zbytek objemu"));
-    Serial.println(F("# 6) hladina < 6 mm -> dalsi cykly nespoustet ('x')"));
+    Serial.println(F("# 5) po zastaveni ZMERIT vysku (cil 8,0 mm = 4 ml)"));
+    Serial.println(F("# 6) hladina < 7 mm -> dalsi cykly nespoustet ('x')"));
     Serial.println(F("# 7) log poslat jako soubor"));
     Serial.println(F("# ------------------- prikazy -------------------"));
     Serial.println(F("# h napoveda  i info  f kontrola FDC  a CAPDAC  x STOP"));
