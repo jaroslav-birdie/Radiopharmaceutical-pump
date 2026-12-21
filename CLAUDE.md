@@ -111,6 +111,21 @@ studni) v závislosti na objemu kapaliny. Lahvička je přísně válcová.
   viz kritérium C3/C1) = `(h_spodní hrana CIN3 − 2,5) / 1,5` ml.
 - **Mezera mezi prstenci 4 mm ≈ 2,7 ml** roztoku, prstenec 2 mm ≈ 1,3 ml.
 
+### Lahvička 177Lu-Lutathera (měřeno 21. 12.)
+
+Tabulka výše platí pro lahvičku **177Lu-PSMA** (téměř rovné dno). Testy
+s lahvičkou **177Lu-Lutathera** (vypouklé dno) mají jinou závislost:
+
+| Objem [ml] | 1 | 2 | 3 | 4 | 6 |
+|---|---|---|---|---|---|
+| Výška [mm] | – (dno) | 5,5 | 6,5 | 7,5 | 10,5 |
+
+- Zastavení se řídí **výškou** (prstence jsou pevně ve studni) → stejná výška
+  dá u obou lahviček **jiný zbytek objemu** (7,5 mm: Lutathera 4,0 ml,
+  PSMA ≈ 3,3 ml).
+- Test 15 (9,14 mm) s lahvičkou Lutathera: obsluha naměřila zbytek ≈ 5,5 ml
+  (z tabulky ≈ 5,1 ml); cíl o 1,5 ml níž ≈ 4,0 ml ≈ **7,5 mm**.
+
 ### Měřicí studna (test 6)
 
 Elektrody už nejsou nalepené na lahvičce, ale ve **studni**. Výšky od
