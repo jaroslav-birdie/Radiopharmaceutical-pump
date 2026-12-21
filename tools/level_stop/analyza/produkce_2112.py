@@ -1,6 +1,8 @@
 # Analýza kompletního produkčního běhu 21. 12. 2026 14:02–14:20
 # (Fáze 1 + 11 iterací + závěrečné vytlačení, firmware 3f463b3).
-# Použití: python3 produkce_2112.py <log> <adresar_obrazku>
+# Použití: python3 produkce_2112.py <log> <adresar_obrazku> [<srovnavaci_log>]
+# Bez měření výšek obsluhou (automatický běh) se výšky neukazují; zbytek
+# pro ředění se bere 4,0 ml a obr. 6 porovná podíly se srovnávacím logem.
 import re
 import sys
 from datetime import datetime
@@ -11,6 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 LOG, OUT = sys.argv[1], sys.argv[2]
+REF = sys.argv[3] if len(sys.argv) > 3 else None
 BIN, WIN = 12, 8            # LVL_BIN_SAMPLES, LVL_WIN_BINS
 Q_STOP = 0.37
 
@@ -54,7 +57,17 @@ rests = [tuple(float(x) for x in re.search(
     for _, b in events if "] Klid: C1=" in b]
 N = len(stops)
 labels = ["F1"] + [f"I{i}" for i in range(1, N - 1)] + ["Z"]
-vol = [(h - 2.0) / 1.5 for h in heights]
+HAVE_H = len(heights) == N
+vol = [(h - 2.0) / 1.5 for h in heights] if HAVE_H else [4.0] * N
+
+
+def stop_info(path):
+    """Podíl při stopu, L3/max a změřené výšky ze srovnávacího logu."""
+    txt = open(path, encoding="utf-8", errors="replace").read()
+    q = [float(x) for x in re.findall(r"L3/L1=([\d.]+)\s+L3/max", txt)]
+    qm = [float(x) for x in re.findall(r"L3/max=([\d.]+)", txt)]
+    h = [float(x.replace(",", ".")) for x in re.findall(r"# obsluha: ([\d,.]+)", txt)]
+    return q, qm, h
 
 
 # ---------- časová osa z textových událostí ----------
@@ -230,7 +243,8 @@ for i, c in enumerate(cycles):
     ax.axvline(stop_ms / 1000, color="k", ls="--", lw=0.8)
     ax.axhline(dry[0], color=C_LO, ls=":", lw=0.7)
     ax.axhline(dry[1], color=C_UP, ls=":", lw=0.7)
-    ax.set_title(f"{labels[i]}: výška {heights[i]:.1f} mm", fontsize=9)
+    ax.set_title(f"{labels[i]}: výška {heights[i]:.1f} mm" if HAVE_H else
+                 f"{labels[i]}: stop L3/L1 = {stops[i][2]:.3f}", fontsize=9)
     if i % 4 == 0:
         ax.set_ylabel("C [pF]")
     if i >= 12:
@@ -250,11 +264,8 @@ cmap = plt.get_cmap("viridis")
 fig, axs = plt.subplots(1, 3, figsize=(14, 4.4))
 for i, c in enumerate(cycles):
     t, l1, l3, bt, w1, w3, full = det[c]
-    x = (bt - bt[-1]).astype(float)
-    gap = np.r_[False, np.diff(x) > 1.0]      # přerušení (doplnění vzduchu ve F1)
-    w1, w3 = w1.copy(), w3.copy()
-    w1[gap] = np.nan
-    w3[gap] = np.nan
+    # čas s otevřeným pacientem (pauza na doplnění vzduchu vypuštěna)
+    x = (np.arange(len(bt)) - (len(bt) - 1)) * BIN * 0.05
     col = cmap(i / (len(cycles) - 1))
     axs[0].plot(x, w1, color=col, lw=1)
     axs[1].plot(x, w3, color=col, lw=1)
@@ -263,9 +274,9 @@ axs[0].set_title("L1 = C1 − suchá (spodní), okno 4,8 s")
 axs[1].set_title("L3 = C3 − suchá (horní), okno 4,8 s")
 axs[2].set_title("podíl L3/L1 (rozhoduje o zastavení)")
 axs[2].axhline(Q_STOP, color="k", ls="--", lw=0.8)
-axs[2].text(-60, Q_STOP + 0.02, "stop 0,37", fontsize=8)
+axs[2].text(0.02, Q_STOP + 0.02, "stop 0,37", fontsize=8, transform=axs[2].get_yaxis_transform())
 for ax in axs:
-    ax.set_xlabel("čas do zastavení [s]")
+    ax.set_xlabel("čas s otevřeným pacientem do zastavení [s]")
 axs[0].set_ylabel("pF")
 axs[2].legend(ncol=2, fontsize=6.5)
 fig.suptitle("Průběh detekce ve všech 13 tlačeních (zarovnáno na okamžik zastavení)", fontsize=11)
@@ -298,17 +309,31 @@ fig.savefig(f"{OUT}/obr5_sablona.png")
 # ========== obr6: výsledky po cyklech ==========
 fig, axs = plt.subplots(2, 2, figsize=(12, 7.5))
 ax = axs[0, 0]
-ax.plot(labels, heights, "o-", color="k")
-ax.axhline(8.0, color=C_Q, ls="--", lw=1)
-ax.axhspan(8.0 - 0.3, 8.0 + 0.3, color=C_Q, alpha=0.1)
-ax.set_ylim(7.0, 9.0)
-ax.set_ylabel("výška hladiny [mm]")
-ax2 = ax.twinx()
-ax2.set_ylim((7.0 - 2) / 1.5, (9.0 - 2) / 1.5)
-ax2.set_ylabel("zbytek [ml]")
-ax2.grid(False)
-ax.set_title(f"Výška po zastavení: {np.mean(heights):.2f} ± {np.std(heights, ddof=1):.2f} mm "
-             f"(cíl 8,0 mm = 4,0 ml)")
+if HAVE_H:
+    ax.plot(labels, heights, "o-", color="k")
+    ax.axhline(8.0, color=C_Q, ls="--", lw=1)
+    ax.axhspan(8.0 - 0.3, 8.0 + 0.3, color=C_Q, alpha=0.1)
+    ax.set_ylim(7.0, 9.0)
+    ax.set_ylabel("výška hladiny [mm]")
+    ax2 = ax.twinx()
+    ax2.set_ylim((7.0 - 2) / 1.5, (9.0 - 2) / 1.5)
+    ax2.set_ylabel("zbytek [ml]")
+    ax2.grid(False)
+    ax.set_title(f"Výška po zastavení: {np.mean(heights):.2f} ± {np.std(heights, ddof=1):.2f} mm "
+                 f"(cíl 8,0 mm = 4,0 ml)")
+else:
+    q_now = [s_[2] for s_ in stops]
+    ax.plot(labels, q_now, "o-", color=C_Q, label=f"tento běh {np.mean(q_now):.3f} ± {np.std(q_now, ddof=1):.3f}")
+    if REF:
+        rq, _, rh = stop_info(REF)
+        ax.plot(labels[:len(rq)], rq, "s--", color="gray",
+                label=f"běh 14:02 {np.mean(rq):.3f} ± {np.std(rq, ddof=1):.3f} "
+                      f"(výšky {np.mean(rh):.2f} ± {np.std(rh, ddof=1):.2f} mm)")
+    ax.axhline(Q_STOP, color="k", ls=":", lw=0.8)
+    ax.set_ylim(0.33, 0.39)
+    ax.set_ylabel("L3/L1 v okamžiku zastavení")
+    ax.legend(fontsize=7, loc="lower right")
+    ax.set_title("Bod zastavení (bez měření výšky) – srovnání s během 14:02")
 ax = axs[0, 1]
 ax.plot(labels, [s[2] for s in stops], "o-", color=C_Q, label="L3/L1 při stopu")
 ax.plot(labels, [s[3] for s in stops], "s-", color="gray", label="L3/max při stopu")
@@ -326,7 +351,7 @@ ax.plot(labels, [s[0] for s in stops], "s--", color=C_LO, label="L1 při stopu")
 ax.plot(labels, [s[1] for s in stops], "s--", color=C_UP, label="L3 při stopu")
 ax.set_ylabel("pF")
 ax.legend(fontsize=7, ncol=2)
-ax.set_title("Absolutní signál kapaliny (kolísá ±15 %, podíl ne)")
+ax.set_title("Absolutní signál kapaliny v klidu a při stopu")
 ax = axs[1, 1]
 air_push = []
 for i, s in enumerate(stops):
@@ -381,13 +406,49 @@ for k in range(1, N):
     real.append(real[-1] * vol[k] / (vol[k - 1] + 4.25))
 ax2 = ax.twinx()
 ax2.semilogy(range(N), resid, "o-", color=C_UP, label="residual na displeji (×0,5)")
-ax2.semilogy(range(N), real, "s--", color="k", ms=4, label="ze změřených výšek")
+ax2.semilogy(range(N), real, "s--", color="k", ms=4,
+             label="ze změřených výšek" if HAVE_H else "zbytek 4,0 ml (8,25 ml po dávce)")
 ax2.set_ylabel("residual po vytlačení [%] (log)", color=C_UP)
 ax2.grid(False)
 ax2.legend(fontsize=7, loc="upper right")
 ax.set_title("Roztok ve stříkačce a residual po vytlačení (displej vs. změřené zbytky)")
 fig.tight_layout()
 fig.savefig(f"{OUT}/obr8_roztok_residual.png")
+
+# ========== obr9: Fáze 1 – koše a okno kolem doplnění vzduchu ==========
+def f1_bins(path):
+    txt = open(path, encoding="utf-8", errors="replace").read()
+    d = [float(x) for x in re.search(r"suche hodnoty: C1=([\d.]+) C3=([\d.]+)", txt).groups()]
+    pw = [(int(m[1]), float(m[2]) - d[0], float(m[3]) - d[1]) for m in
+          re.finditer(r"-> 1;(\d+);[pw];[\d.]+;([\d.]+);0;([\d.]+)", txt)]
+    nb = len(pw) // BIN
+    o = len(pw) - nb * BIN
+    t = np.array([pw[o + i * BIN + BIN - 1][0] for i in range(nb)]) / 1000.0
+    b1 = np.array([np.mean([x[1] for x in pw[o + i * BIN:o + (i + 1) * BIN]]) for i in range(nb)])
+    b3 = np.array([np.mean([x[2] for x in pw[o + i * BIN:o + (i + 1) * BIN]]) for i in range(nb)])
+    w1 = np.array([b1[max(0, i - WIN + 1):i + 1].mean() for i in range(nb)])
+    w3 = np.array([b3[max(0, i - WIN + 1):i + 1].mean() for i in range(nb)])
+    return t, b3 / b1, w3 / w1
+
+
+runs = [(LOG, "tento běh")] + ([(REF, "běh 14:02")] if REF else [])
+fig, axs = plt.subplots(1, len(runs), figsize=(6 * len(runs), 4), squeeze=False)
+for ax, (path, name) in zip(axs[0], runs):
+    t, qb, qw = f1_bins(path)
+    gap = np.where(np.diff(t) > 2)[0]
+    ax.plot(t, qb, ".-", color="#aaa", lw=0.8, label="koš 0,6 s (okamžitě)")
+    ax.plot(t, qw, "o-", color=C_Q, ms=3, label="okno 4,8 s (rozhoduje)")
+    for g in gap:
+        ax.axvspan(t[g], t[g + 1], color="#ff9896", alpha=0.3, lw=0)
+        ax.text((t[g] + t[g + 1]) / 2, 0.85, "doplnění\nvzduchu", ha="center", fontsize=8)
+    ax.axhline(Q_STOP, color="k", ls="--", lw=0.8)
+    ax.set_ylim(0.2, 1.0)
+    ax.set_xlabel("t od začátku klidu [s]")
+    ax.set_ylabel("L3/L1")
+    ax.set_title(f"Fáze 1 – {name}")
+    ax.legend(fontsize=7, loc="lower left")
+fig.tight_layout()
+fig.savefig(f"{OUT}/obr9_faze1_doplneni.png")
 
 # ---------- tabulky pro text ----------
 print(f"celkem {total:.1f} s; priprava do 1. tlaceni {prep_end - T0:.1f} s, cekani v priprave {sum(prep_waits):.1f} s")
@@ -403,10 +464,13 @@ print("cyk h V | klid C1 C3 L1 L3 q | stop L1 L3 q q3max vzduch | emul L1 L3 q |
 for i, c in enumerate(cycles):
     t, l1, l3, bt, w1, w3, full = det[c]
     r, s = rests[i], stops[i]
-    print(f"{labels[i]:3s} {heights[i]:.1f} {vol[i]:.2f} | " + " ".join(f"{v:.3f}" for v in r) + " | " +
+    print(f"{labels[i]:3s} {heights[i] if HAVE_H else 0:.1f} {vol[i]:.2f} | " + " ".join(f"{v:.3f}" for v in r) + " | " +
           " ".join(f"{v:.3f}" for v in s) + f" | {w1[-1]:.3f} {w3[-1]:.3f} {w3[-1] / w1[-1]:.3f} | "
           f"{sd_k1[i]:.3f} {sd_k3[i]:.3f} | {sd_w1[i]:.3f} {sd_w3[i]:.3f} | max L1 {w1[full].max():.3f} L3 {w3[full].max():.3f}")
-print(f"vyska {np.mean(heights):.3f} +- {np.std(heights, ddof=1):.3f}  min {min(heights)} max {max(heights)}")
+if HAVE_H:
+    print(f"vyska {np.mean(heights):.3f} +- {np.std(heights, ddof=1):.3f}  min {min(heights)} max {max(heights)}")
+q_all = [s_[2] for s_ in stops]
+print(f"stop q {np.mean(q_all):.4f} +- {np.std(q_all, ddof=1):.4f}")
 print(f"objem {np.mean(vol):.3f} +- {np.std(vol, ddof=1):.3f}")
 print("air_push", [round(a, 1) for a in air_push])
 print("residual real", [f"{r:.5f}" for r in real])

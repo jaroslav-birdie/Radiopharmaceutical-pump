@@ -391,6 +391,12 @@ dosedací plochy dna (= vnější dno lahvičky):
   šum od I6 3–10× vyšší, bez vlivu. Strojní čas 12,5 min (iterace ≈ 54 s,
   z toho tlačení 23 s), s měřením obsluhou 17,8 min. Skutečné ředění
   ≈ 0,485/iteraci → `residual` na displeji (×0,5) je konzervativní.
+- **Automatický běh 21. 12. 14:35** (`tools/level_stop/ANALYZA_PRODUKCE_2112_AUTOMAT.md`,
+  bez měření výšek): od vložení lahvičky **11 min 55 s bez zásahu**, 13× stop
+  podílem, L3/L1 při stopu 0,359 ± 0,006 (běh 14:02: 0,362 ± 0,004 = 8,0 mm).
+  **Fáze 1:** vzduch došel, když hladina už byla v cíli (koš 0,35, okno 0,42);
+  po doplnění 1,5 s bez vzorků + 3 koše → stop o ≈ 0,2–0,3 mm níž (bezpečný
+  směr). Možná úprava (neprovedena): po znovuotevření stop, je-li koš ≤ 0,30.
 - **Chyby za běhu jsou obnovitelné (21. 12.):** skok C1, hladina pod
   horním prstencem na startu a porucha FDC1004 → motory stojí, pacient
   izolován, lahvička odtlakována, `ST_ERROR` s výzvou; **Enter = pokračovat**:
