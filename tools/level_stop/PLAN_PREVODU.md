@@ -150,3 +150,21 @@ bez varování.
 - Pauza uprostřed sestupu C3, skutečný tlak pacienta.
 - Celý průběh Fáze 1 + iterací (zbytek ≈ 4,1 ml + 3 ml roztoku ≈ 7 ml –
   start ověřen testy 10–12).
+
+## Aktualizace 21. 12. – prahy z testu 17
+
+Plně kruhové prstence, cíl zbytek 4,0 ml = 8,0 mm. Test 17 (r = 0,37):
+8,05 ± 0,10 mm. Změněno v `config.h`:
+
+| | dřív | teď |
+|---|---|---|
+| `CH_LOWER_CIN` / `CH_UPPER_CIN` | 3 / 1 | **1 / 3** |
+| `LVL_STOP_Q_MAX` | 0,52 | **0,37** |
+| `LVL_STOP_C3_FRAC` | 0,65 | **0,40** |
+
+Přehrání (`replay.cpp`, logy `tools/level_stop/logy/test16.txt`,
+`test17.txt` a logy testů 14/15): test 17 – všech 5 cyklů zastaví podíl na
+stejném vzorku jako sketch; test 15 (r 0,57) a 16 (r 0,47) – produkce do
+konce logu nezastaví (log končí dřívějším stopem sketche = žádné předčasné
+zastavení); test 14 – r 0,75…0,45 nezastaví, r 0,38 stejný vzorek, r 0,30
+a 0,20 zastaví dřív (očekávané). Šablona 0,40 nikde nepředběhla podíl.

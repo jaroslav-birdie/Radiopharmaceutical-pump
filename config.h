@@ -129,11 +129,13 @@
 // DOTYKOVÝM TESTEM (prst na elektrodě = kanál ~16 pF), ne popisky.
 // Testy 6-12 (studna 3/3/3 mm): spodní CIN1, horní CIN3. Od 26. 11. plně
 // kruhové prstence, svislá elektroda (CIN2) odebrána. Dotykový test 26. 11.
-// (po odstranění cínového můstku): spodní prstenec CIN3, horní CIN1.
-#define CH_LOWER_CIN             3      // spodní prstenec (C1)
-#define CH_UPPER_CIN             1      // horní prstenec (C3)
+// (po odstranění cínového můstku) ukázal spodní CIN3 / horní CIN1 – průběh
+// testu 13 a dotykové testy 14-17 (18.-21. 12.) ale potvrdily opak:
+// spodní prstenec CIN1, horní CIN3.
+#define CH_LOWER_CIN             1      // spodní prstenec (C1)
+#define CH_UPPER_CIN             3      // horní prstenec (C3)
 
-// === DETEKCE HLADINY (tools/level_stop, testy 9-12: 8,65 +- 0,23 mm) ===
+// === DETEKCE HLADINY (tools/level_stop, test 17: 8,05 +- 0,10 mm = 4,03 ml) ===
 // Jen porovnání hodnot signálu – žádný čas, rychlost ani objem vzduchu.
 // Od 26. 11. vše nad PŘÍSPĚVKEM KAPALINY L = C - suchá hodnota (kalibrace):
 // podíly nezávisí na zisku (náplň, inkoust). Prahy z přehrání testů 10-12
@@ -143,9 +145,11 @@
 // klouzavé okno LVL_WIN_BINS košů. Naladěno na rychlost FLOW_S_PER_ML = 5.
 #define LVL_BIN_SAMPLES         12      // koš = 12 vzorků (0,6 s při 20 vz./s)
 #define LVL_WIN_BINS             8      // okno = 8 košů
-#define LVL_STOP_Q_MAX       0.52f      // stop: L3/L1 <= 0,52 (od začátku tlačení; při zastavení 0,46-0,52)
+#define LVL_STOP_Q_MAX       0.37f      // stop: L3/L1 <= 0,37 (od začátku tlačení; cíl zbytek 4,0 ml
+                                        // = 8,0 mm; test 17: 8,05 +- 0,10 mm, při zastavení 0,360-0,367)
 #define LVL_ARM_FRAC         0.85f      // aktivace: C3 <= 0,85 x vlastní maximum
-#define LVL_STOP_C3_FRAC     0.65f      // stop (šablona): L3 <= 0,65 x vlastní maximum
+#define LVL_STOP_C3_FRAC     0.40f      // záloha (šablona): L3 <= 0,40 x vlastní maximum
+                                        // (test 17: při zastavení podílem L3/max 0,458-0,469)
 #define LVL_PEAK_DROP        0.10f      // záloha: C1 - C3 pokles o 10 % výšky hrbu
 #define LVL_STEP_DROP        0.25f      // poslední záchrana: koš L1 o 25 % pod větším ze 2 předchozích
                                         // (15 % na L dalo 1 falešný skok v testu 11)

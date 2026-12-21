@@ -3,8 +3,8 @@
 #include "config.h"
 
 // Detekce kritické hladiny ze dvou prstenců (C1 spodní, C3 horní).
-// Přepis ze sketche tools/level_stop (testy 9-12: hladina po zastavení
-// 8,65 +- 0,23 mm, zbytek ~4,1 ml). Čistá logika bez I/O, bez času,
+// Přepis ze sketche tools/level_stop; prahy z testu 17 (plně kruhové
+// prstence, 21. 12.: hladina po zastavení 8,05 +- 0,10 mm, zbytek 4,03 ml). Čistá logika bez I/O, bez času,
 // bez rychlosti a bez objemu vzduchu - jen porovnání hodnot signálu.
 // Stejný soubor se překládá i na PC a přehrávají se přes něj logy testů.
 //

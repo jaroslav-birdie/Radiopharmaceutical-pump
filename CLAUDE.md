@@ -315,7 +315,7 @@ dosedací plochy dna (= vnější dno lahvičky):
   a 4,5 mm). Podíl horní/spodní `L3/L1` se staticky i dynamicky kryje
   (start 0,89, 8,5 mm 0,30, 7 mm 0,255, 5,5 mm 0,23–0,24) → **test 13b**
   zastavuje podílem, r = 0,45/0,40/0,35/0,31/0,28; cíl ≈ 0,31.
-  Produkční `config.h` má ještě starou mapu (CIN3 spodní) – upravit až po 13b.
+  Produkční `config.h` mapu opravil převod 21. 12. (viz test 17).
   **Test 14** (18. 12., `tools/level_stop/ANALYZA_TEST14.md`): dotykový test
   potvrdil spodní = CIN1, horní = CIN3. Práh r 0,68…0,30 → výška 9,8…6,5 mm
   plynule (`h ≈ 3,77 + 8,57·r`, ±0,14 mm), „koleno“ z 13b se nepotvrdilo.
@@ -342,7 +342,13 @@ dosedací plochy dna (= vnější dno lahvičky):
   výšky): **8,05 ± 0,10 mm = 4,03 ml – cíl splněn.** Při stopu L3/max 0,46–0,47
   → produkční šablonu snížit na 0,40 (nebo jen zápis). Pokus se zpětným
   ventilem (ucpaný tok): 20 ml vzduchu, detektor správně nezastavil.
-  Neověřeno: start ≈ 7 ml, jiný den.
+  Posun mezi dny = chyba odečtu obsluhy (21. 12.), neřeší se.
+  **Převedeno do produkce (21. 12.):** `CH_LOWER_CIN 1`, `CH_UPPER_CIN 3`,
+  `LVL_STOP_Q_MAX 0,37`, `LVL_STOP_C3_FRAC 0,40`. Přehrání přes produkční
+  detektor (`replay.cpp`, logy v `tools/level_stop/logy/`): test 17 všech
+  5 cyklů podílem na stejném vzorku jako sketch; testy 14–16 (r ≥ 0,45)
+  žádné dřívější zastavení, šablona 0,40 nikde nepředběhla podíl.
+  Neověřeno na zařízení: produkční běh s měřicí pauzou, start ≈ 7 ml.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
@@ -910,9 +916,9 @@ má mírně jinou mechanickou nulu serva.
 
 // === KAPACITNÍ SENZOR ===
 #define FDC1004_ADDR          0x50
-#define CH_LOWER_CIN           3   // spodní prstenec (mapa kanálů – dotykový test 26. 11.)
-#define CH_UPPER_CIN           1   // horní prstenec
-// Detekce hladiny: LVL_* (podíl 0,68, šablona 0,78, aktivace 0,85, ...)
+#define CH_LOWER_CIN           1   // spodní prstenec (dotykové testy 14–17)
+#define CH_UPPER_CIN           3   // horní prstenec
+// Detekce hladiny: LVL_* (podíl L3/L1 0,37, šablona 0,40, aktivace 0,85, ...)
 // a předtlak PRECOMP_* – viz skutečný config.h
 
 // === BAUD RATE ===
