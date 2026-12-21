@@ -116,15 +116,18 @@ studni) v závislosti na objemu kapaliny. Lahvička je přísně válcová.
 Tabulka výše platí pro lahvičku **177Lu-PSMA** (téměř rovné dno). Testy
 s lahvičkou **177Lu-Lutathera** (vypouklé dno) mají jinou závislost:
 
-| Objem [ml] | 1 | 2 | 3 | 4 | 6 |
+| Objem [ml] | 2 | 4 | 6 | 8 | 10 |
 |---|---|---|---|---|---|
-| Výška [mm] | – (dno) | 5,5 | 6,5 | 7,5 | 10,5 |
+| Výška [mm] | 5,0 | 8,0 | 11,0 | 14,5 | 18,0 |
 
+- 2–6 ml lineárně `h = 2,0 + 1,5 · V` (jako PSMA, jen o 0,5 mm níž),
+  nad 6 ml o něco strmější (1,75 mm/ml). Pod 2 ml vypouklé dno, neměřitelné.
+  (Předběžné měření 21. 12.: 2 / 3 / 4 / 6 ml → 5,5 / 6,5 / 7,5 / 10,5 mm.)
 - Zastavení se řídí **výškou** (prstence jsou pevně ve studni) → stejná výška
-  dá u obou lahviček **jiný zbytek objemu** (7,5 mm: Lutathera 4,0 ml,
-  PSMA ≈ 3,3 ml).
-- Test 15 (9,14 mm) s lahvičkou Lutathera: obsluha naměřila zbytek ≈ 5,5 ml
-  (z tabulky ≈ 5,1 ml); cíl o 1,5 ml níž ≈ 4,0 ml ≈ **7,5 mm**.
+  dá u obou lahviček **jiný zbytek objemu** (např. 8,0 mm: Lutathera 4,0 ml,
+  PSMA ≈ 3,7 ml).
+- Test 15 (9,14 mm) s lahvičkou Lutathera: z tabulky ≈ 4,8 ml, obsluha
+  naměřila zbytek ≈ 5,5 ml (rozdíl ≈ 0,7 ml – kapalina mimo lahvičku?).
 
 ### Měřicí studna (test 6)
 
