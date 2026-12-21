@@ -27,7 +27,6 @@ static const char MSG_LEVEL_LOW[]     PROGMEM = "Hladina nizko!";
 static const char MSG_LEVEL_FAULT[]   PROGMEM = "Chyba hladiny!";
 static const char MSG_SENSOR_FAULT[]  PROGMEM = "Chyba senzoru!";
 static const char MSG_FIT_WARN[]      PROGMEM = "Prubeh mimo sablonu";
-static const char MSG_MAP_SWAPPED[]   PROGMEM = "Prstence prohozene?";
 
 static const char *const MSG_TABLE[LOG_MSG_COUNT] PROGMEM = {
     MSG_BOOT, MSG_VALVES_SAFE, MSG_WAIT_READY,
@@ -36,7 +35,7 @@ static const char *const MSG_TABLE[LOG_MSG_COUNT] PROGMEM = {
     MSG_ITER, MSG_CRITICAL, MSG_PAUSED, MSG_RESUMED,
     MSG_EXCESS_AIR, MSG_EMERGENCY, MSG_COMPLETE, MSG_ERROR,
     MSG_PRECOMP, MSG_VIAL_MISSING, MSG_LEVEL_LOW, MSG_LEVEL_FAULT,
-    MSG_SENSOR_FAULT, MSG_FIT_WARN, MSG_MAP_SWAPPED
+    MSG_SENSOR_FAULT, MSG_FIT_WARN
 };
 
 static LogMsg lastMsg = LOG_BOOT;

@@ -58,7 +58,7 @@ static void sayVal(const __FlashStringHelper *label, float v, uint8_t digits) {
 }
 
 // Na začátek logu mapu kanálů a prahy detekce - z každého logu je vidět,
-// s jakým firmwarem běh jel (21. 12.: v zařízení starý firmware s prohozenou mapou).
+// s jakým firmwarem a prahy běh jel.
 static void printDetectConfig() {
     Serial.print(F("# Detekce: spodni prstenec C1=CIN"));
     Serial.print(CH_LOWER_CIN);
@@ -66,8 +66,7 @@ static void printDetectConfig() {
     Serial.print(CH_UPPER_CIN);
     sayVal(F(" | stop L3/L1<="), LVL_STOP_Q_MAX, 2);
     sayVal(F(" sablona L3/max<="), LVL_STOP_C3_FRAC, 2);
-    sayVal(F(" start L3/L1 "), LVL_START_Q_MIN, 2);
-    sayVal(F("-"), LVL_START_Q_MAX, 2);
+    sayVal(F(" start L3/L1>="), LVL_START_Q_MIN, 2);
     Serial.println();
 }
 
@@ -486,9 +485,7 @@ void PumpController::serviceLevel() {
         logEvent(LOG_FIT_WARN);          // jen informace, nezastavuje
         sayPrefix();
         Serial.print(F("Mimo sablonu (info):"));
-        if (fit & LVL_FIT_C1_EARLY) {
-            Serial.print(F(" !!! C1 klesa predcasne - prstence prohozene? (mapa CH_*)"));
-        }
+        if (fit & LVL_FIT_C1_EARLY) Serial.print(F(" C1 klesa predcasne"));
         if (fit & LVL_FIT_NO_RISE)  Serial.print(F(" C1-C3 neroste"));
         if (fit & LVL_FIT_MAX_OFF)  Serial.print(F(" max mimo plato"));
         Serial.println();
@@ -585,18 +582,6 @@ void PumpController::restStartCheck() {
     if (!vial) {
         logEvent(LOG_VIAL_MISSING);
         phase_ = PP_VIAL_WAIT;           // obsluha vloží lahvičku, pak znovu klid
-        return;
-    }
-    if (l3 > LVL_START_Q_MAX * l1) {
-        // Horní prstenec vidí víc kapaliny než spodní - fyzikálně jen
-        // s prohozenou mapou kanálů (produkce 21. 12.: zastavení až u 5,4 mm).
-        sayPrefix();
-        Serial.print(F("L3/L1 > "));
-        Serial.print(LVL_START_Q_MAX, 2);
-        Serial.println(F(" - prstence PROHOZENE? (CH_LOWER/UPPER_CIN, dotykovy test) - STOP"));
-        safeValves();
-        logEvent(LOG_MAP_SWAPPED);
-        changeState(ST_ERROR);
         return;
     }
     if (l3 < LVL_START_Q_MIN * l1) {
