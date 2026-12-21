@@ -43,17 +43,8 @@ static char *appendUint(char *dst, uint16_t v) {
     return dst + strlen(dst);
 }
 
-static char *appendTenths(char *dst, uint16_t tenths) {
-    dst = appendUint(dst, tenths / 10);
-    *dst++ = '.';
-    *dst++ = (char)('0' + tenths % 10);
-    *dst = '\0';
-    return dst;
-}
-
-// Procenta s přesností na 3 platné číslice (40 / 2.50 / 0.625 / 0.0195).
-static char *appendPercent(char *dst, float v) {
-    uint8_t dec = (v >= 10.0f) ? 0 : (v >= 1.0f) ? 2 : (v >= 0.1f) ? 3 : 4;
+// Desetinné číslo s pevným počtem desetinných míst (bez snprintf/dtostrf).
+static char *appendFixed(char *dst, float v, uint8_t dec) {
     uint32_t scale = 1;
     for (uint8_t i = 0; i < dec; i++) {
         scale *= 10;
@@ -65,14 +56,7 @@ static char *appendPercent(char *dst, float v) {
         for (uint32_t d = scale / 10; d > 0; d /= 10) {
             *dst++ = (char)('0' + (n / d) % 10);
         }
-        while (dst[-1] == '0') {         // 5.00 -> 5, 2.50 -> 2.5
-            dst--;
-        }
-        if (dst[-1] == '.') {
-            dst--;
-        }
     }
-    *dst++ = '%';
     *dst = '\0';
     return dst;
 }
@@ -219,8 +203,11 @@ void PumpController::update() {
     handleGlobalKeys();
     serviceLevel();
     logSample();
+    // Během dávky roztoku se senzor nepoužívá - porucha se ohlásí až
+    // v dalším kroku (motor roztoku dojede, dávka zůstane celá).
     if (cap_.frozen() && state_ >= ST_CALIBRATING && state_ <= ST_PAUSED
-            && state_ != ST_COMPLETE) {
+            && state_ != ST_COMPLETE && state_ != ST_P1_ADD_SALINE
+            && state_ != ST_ITER_ADD_SALINE) {
         sensorFault();
     }
 
@@ -247,6 +234,7 @@ void PumpController::update() {
         case ST_ITER_PUSH_AIR:   handlePushAir(false);    break;
         case ST_ITER_ADD_SALINE: handleAddSaline();       break;
         case ST_PAUSED:          handlePaused();          break;
+        case ST_ERROR:           handleError();           break;
         default:                 break;   // terminální stavy: nic
     }
     refreshDisplay();
@@ -552,9 +540,8 @@ void PumpController::onLevelResult(LevelResult r) {
     sayVal(F("  vzduch ve strikacce "), airMl_, 1);
     Serial.println(F(" ml"));
     if (r == LVL_FAULT_STEP) {
-        safeValves();
         logEvent(LOG_LEVEL_FAULT);
-        changeState(ST_ERROR);
+        enterError(false);
         return;
     }
     logEvent(LOG_CRITICAL_LEVEL);
@@ -564,13 +551,56 @@ void PumpController::onLevelResult(LevelResult r) {
 }
 
 void PumpController::sensorFault() {
-    airSyr_.stop();
-    salSyr_.stop();
-    safeValves();
     Serial.println(cap_.present() ? F("# *** FDC1004 nemeri - zkontroluj konektory elektrod")
                                   : F("# *** FDC1004 neodpovida (I2C)"));
     logEvent(LOG_SENSOR_FAULT);
+    enterError(true);
+}
+
+// Chyba za běhu: motory stojí (ENABLED - drží polohu), pacient izolován,
+// lahvička odtlakována (V<->F). Obsluha problém odstraní a Enterem
+// pokračuje: tlačení se zopakuje od vyrovnání a nasátí, s kontrolou
+// lahvičky v klidu. Bilance vzduchu se dopočte z ujeté dráhy.
+void PumpController::enterError(bool sensor) {
+    bool airMoving = !airSyr_.idle();
+    airSyr_.stop();
+    salSyr_.stop();
+    if (pushActive_) {
+        finishAirMove(true);
+    } else if (airMoving) {
+        finishAirMove(false);            // přerušené nasávání
+    }
+    lvlFeed_ = false;
+    pushResume_ = false;
+    safeValves();
+    State s = (state_ == ST_PAUSED) ? savedState_ : state_;
+    if (s == ST_CALIBRATING) {
+        errResume_ = ST_CALIBRATING;
+    } else if (s >= ST_P1_PUSH_AIR && s <= ST_P1_FILL_AIR) {
+        errResume_ = ST_P1_EQUALIZE;
+    } else if (s >= ST_ITER_EQUALIZE && s <= ST_ITER_PUSH_AIR) {
+        errResume_ = ST_ITER_EQUALIZE;
+    } else {
+        errResume_ = ST_ERROR;           // nelze pokračovat
+    }
+    errSensor_ = sensor;
     changeState(ST_ERROR);
+}
+
+void PumpController::handleError() {
+    if (errResume_ == ST_ERROR || !valvesSettled()) {
+        return;
+    }
+    if (!confirmed(F("CHYBA - pacient UZAVREN. Zkontroluj studnu, lahvicku a konektory."))) {
+        return;
+    }
+    if (errSensor_ && !cap_.begin()) {   // motory stojí, pacient izolován
+        Serial.println(F("# *** FDC1004 stale nemeri"));
+        return;                          // výzva se zopakuje
+    }
+    retryPush_ = (errResume_ != ST_CALIBRATING);
+    Serial.println(F("# Pokracovani po chybe: tlaceni znovu od klidu"));
+    changeState(errResume_);
 }
 
 // Předtlak: plyn v systému (prázdná lahvička = nejvíc plynu, konzervativní
@@ -611,14 +641,25 @@ void PumpController::restStartCheck() {
         phase_ = PP_VIAL_WAIT;           // obsluha vloží lahvičku, pak znovu klid
         return;
     }
-    if (l3 < LVL_START_Q_MIN * l1) {
+    if (retryPush_) {
+        // Po přerušeném tlačení může být hladina už pod horním prstencem -
+        // podíl se hlídá od začátku tlačení, start 0,60 tu neplatí.
+        retryPush_ = false;
+        if (l3 <= LVL_STOP_Q_MAX * l1) {
+            sayPrefix();
+            Serial.println(F("Hladina uz na kriticke urovni - tlaceni se vynechava"));
+            logEvent(LOG_CRITICAL_LEVEL);
+            pushesDone_++;
+            phase_ = PP_STOPPED;         // odtlakování, měření, roztok
+            return;
+        }
+    } else if (l3 < LVL_START_Q_MIN * l1) {
         sayPrefix();
         Serial.print(F("Hladina POD hornim prstencem (L3/L1 < "));
         Serial.print(LVL_START_Q_MIN, 2);
-        Serial.println(F(") - STOP"));
-        safeValves();
+        Serial.println(F(")"));
         logEvent(LOG_LEVEL_LOW);
-        changeState(ST_ERROR);
+        enterError(false);
         return;
     }
     float pre = precompMl();
@@ -1048,12 +1089,13 @@ void PumpController::refreshDisplay() {
         }
     }
     e = appendText(buf, PSTR("residual = "));
-    appendPercent(e, residual);
+    e = appendFixed(e, residual, DISP_RESIDUAL_DEC);
+    appendText(e, PSTR("%"));
     disp_.drawRow(2, buf);
 
     float sal = salMl_ > 0.0f ? salMl_ : 0.0f;
     e = appendText(buf, PSTR("physio_vol = "));
-    e = appendTenths(e, (uint16_t)(sal * 10.0f + 0.5f));
+    e = appendFixed(e, sal, DISP_PHYSIO_DEC);
     appendText(e, PSTR("ml"));
     disp_.drawRow(4, buf);
 

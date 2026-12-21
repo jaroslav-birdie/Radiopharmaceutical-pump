@@ -70,6 +70,8 @@ private:
     void restStartCheck();               // klid před tlačením - lahvička a výchozí stav
     float precompMl() const;             // objem předtlaku
     void sensorFault();
+    void enterError(bool sensor);        // chyba: pacient izolován, čeká se na obsluhu
+    void handleError();                  // po kontrole Enter = pokračovat
 
     // --- obsluha přes Serial Monitor ---
     bool takeConfirm();                  // Enter nebo tlačítko START
@@ -124,6 +126,9 @@ private:
     bool     pushActive_ = false;        // vzduchová stříkačka tlačí (bilance po dojezdu)
     bool     lvlFeed_ = false;           // pacient otevřen - vzorky jdou do detektoru
     bool     sampleFresh_ = false;       // v této smyčce je nový vzorek FDC1004
+    State    errResume_ = ST_ERROR;      // kam pokračovat po chybě (ST_ERROR = nelze)
+    bool     errSensor_ = false;         // chyba senzoru - před pokračováním reinicializace
+    bool     retryPush_ = false;         // tlačení znovu po chybě - mírnější kontrola startu
     uint8_t  fitLogged_ = 0;             // už zapsané příznaky kontroly shody
     float    restSumC1_ = 0.0f;          // klid před tlačením
     float    restSumC3_ = 0.0f;

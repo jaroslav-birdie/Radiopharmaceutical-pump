@@ -77,6 +77,10 @@ bool CapSensor::begin() {
     if (!present_) {
         return false;
     }
+    frozen_ = false;                     // i opakovaná inicializace po chybě
+    for (uint8_t e = 0; e < 2; e++) {
+        same_[e] = 0;
+    }
     writeReg(FDC_REG_FDC_CONF, FDC_CONF_RESET);
     delay(FDC_RESET_MS);
     for (uint8_t i = 0; i < FDC_MEAS_COUNT; i++) {

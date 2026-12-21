@@ -372,6 +372,22 @@ dosedací plochy dna (= vnější dno lahvičky):
   (100 % před 1. vytlačením, pak `DISP_RESIDUAL_ML / DISP_VIAL_ML` = 40 %
   a každým dalším vytlačením ×0,5), `physio_vol = x ml` (zbytek ve 60ml
   stříkačce), 4. řádek prázdný. Náplň 10 ml je zatím pevná.
+  Od 21. 12. residual na 4 a physio_vol na 2 desetinná místa
+  (`DISP_RESIDUAL_DEC`, `DISP_PHYSIO_DEC`).
+- **Běh 21. 12. 13:39 (dotyk studny v iteraci 6):** Fáze 1 + iterace 1–5
+  8,0 / 8,1 / 8,4 / 8,0 / 8,0 / 8,0 mm. V iteraci 6 dotyk zvedl šum C1
+  na ±1 pF → „skok C1“ při L3/L1 = 0,50 (hladina ještě nad cílem) =
+  **falešná porucha od dotyku**, bezpečný směr (pacient izolován).
+- **Chyby za běhu jsou obnovitelné (21. 12.):** skok C1, hladina pod
+  horním prstencem na startu a porucha FDC1004 → motory stojí, pacient
+  izolován, lahvička odtlakována, `ST_ERROR` s výzvou; **Enter = pokračovat**:
+  znovu vyrovnání → nasátí → klid s kontrolou → tlačení. Při opakování
+  neplatí start `L3/L1 ≥ 0,60` (hladina může být po přerušení níž); je-li
+  v klidu už `L3/L1 ≤ 0,37`, tlačení se vynechá (rovnou měření a roztok).
+  Porucha senzoru: před pokračováním reinicializace FDC1004 (`cap_.begin()`,
+  krátce blokuje, jen s izolovaným pacientem a stojícími motory). Během
+  dávky roztoku se porucha senzoru ohlásí až po dávce. Neobnovitelné
+  zůstávají: málo roztoku, `ST_ALARM_EXCESS_AIR`, nouzový STOP.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,

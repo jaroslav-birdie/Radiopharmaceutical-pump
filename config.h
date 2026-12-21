@@ -121,6 +121,8 @@
 #define DISP_VIAL_ML          10.0f     // předpokládaná náplň lahvičky (později volba obsluhy)
 #define DISP_RESIDUAL_ML       4.0f     // zbytek po zastavení (test 17: 4,03 ml)
 #define DISP_DILUTION          0.5f     // ředění na jedno vytlačení
+#define DISP_RESIDUAL_DEC         4     // desetinná místa residual [%]
+#define DISP_PHYSIO_DEC           2     // desetinná místa physio_vol [ml]
 #define KEY_DEBOUNCE_MS         30UL    // odskok tlačítek
 
 // === KAPACITNÍ SENZOR FDC1004 ===
