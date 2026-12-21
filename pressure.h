@@ -18,6 +18,7 @@ public:
     bool  present() const { return ok_; }   // data přišla v posl. PRESS_TIMEOUT_MS
     bool  saturated() const { return sat_; }
     int32_t raw() const { return raw_; }
+    bool  doutHigh() const { return (*doutIn_ & doutMask_) != 0; }   // stav pinu DOUT (diagnostika)
     float kPa() const;                   // tlak vůči nule z kalibrace
     void  startTare();                   // nula = průměr od startTare...
     void  finishTare();                  // ... do finishTare (atmosféra)

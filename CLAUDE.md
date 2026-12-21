@@ -236,7 +236,9 @@ relativní, můstek) + 24bit ADC HX710B (na některých kusech TM7711).
   první) + další převod diferenciálně 40 Hz. SCK v HIGH > 60 µs čip uspí →
   každý pulz se zakázaným přerušením (`pressure.cpp`, čtení ~40 µs).
 - **Nula** (tára) při kalibraci (lahvička ještě není, jehla v atmosféře),
-  po kalibraci řádek `# tlak x kPa raw y` (i v `?`).
+  po kalibraci řádek `# tlak x kPa raw y` (i v `?`); bez dat
+  `# tlak: modul neodpovida, DOUT=1` (bez napájení / OUT nepřipojen /
+  prohozené SCK-OUT) nebo `DOUT=0` (OUT na GND).
 - **Měřítko je odhad** (`PRESS_COUNTS_PER_KPA 1e6`: ±20 mV = ±2²³ LSB,
   snímač ~2,5 mV/kPa) – ověřit stříkačkou (Boyle: `p = 101,3·(V0/V1 − 1)`
   kPa, V0 včetně hadičky). **Saturace** HX710B (raw ±8 388 607) možná už

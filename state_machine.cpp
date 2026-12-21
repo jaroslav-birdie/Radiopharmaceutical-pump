@@ -553,7 +553,10 @@ void PumpController::logSample() {
 // Tlak vůči nule z kalibrace a surová hodnota (saturace, ověření měřítka).
 void PumpController::printPressure() {
     if (!press_.present()) {
-        Serial.println(F("# tlak: modul neodpovida"));
+        // DOUT=1 trvale: bez napájení / OUT nepřipojen / prohozené SCK-OUT;
+        // DOUT=0 trvale: OUT zkratován na GND
+        Serial.print(F("# tlak: modul neodpovida, DOUT="));
+        Serial.println(press_.doutHigh() ? '1' : '0');
         return;
     }
     sayVal(F("# tlak "), press_.kPa(), 2);
