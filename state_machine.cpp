@@ -157,7 +157,6 @@ void PumpController::begin() {
     if (!cap_.begin()) {
         Serial.println(FP(S_FDC_NONE));
     }
-    press_.begin();
     disp_.begin();
     kb_.begin();
     enc_.begin();
@@ -220,7 +219,6 @@ void PumpController::update() {
     updateIndicator();
     cap_.update();
     sampleFresh_ = cap_.takeSample();
-    press_.update();
     kb_.update();
     enc_.update();
     ser_.update();
@@ -399,7 +397,6 @@ void PumpController::printStatus() {
     sayVal(F(" C3="), cap_.dryUpper(), 3);
     Serial.print(F("  detekce ")); Serial.print(lvlFeed_ ? F("BEZI") : F("stoji"));
     Serial.print(F("  krokovani ")); Serial.println(stepMode_ ? F("ZAP") : F("VYP"));
-    printPressure();
 }
 
 void PumpController::safeValves() {
@@ -541,27 +538,8 @@ void PumpController::logSample() {
     Serial.print(ph); Serial.print(';');
     Serial.print(air, 2); Serial.print(F(";"));
     Serial.print(cap_.lowerPf(), 4); Serial.print(';');
-    if (press_.present()) {
-        Serial.print(press_.kPa(), 2);
-    } else {
-        Serial.print(F("nan"));
-    }
-    Serial.print(';');
+    Serial.print(F("0;"));               // sloupec tlaku (zatím se neměří)
     Serial.println(cap_.upperPf(), 4);
-}
-
-// Tlak vůči nule z kalibrace a surová hodnota (saturace, ověření měřítka).
-void PumpController::printPressure() {
-    if (!press_.present()) {
-        // DOUT=1 trvale: bez napájení / OUT nepřipojen / prohozené SCK-OUT;
-        // DOUT=0 trvale: OUT zkratován na GND
-        Serial.print(F("# tlak: modul neodpovida, DOUT="));
-        Serial.println(press_.doutHigh() ? '1' : '0');
-        return;
-    }
-    sayVal(F("# tlak "), press_.kPa(), 2);
-    sayVal(F(" kPa raw "), (float)press_.raw(), 0);   // saturace = +-8388607
-    Serial.println();
 }
 
 // Detektor dostává vzorky jen s otevřeným pacientem - i v pauze, protože
@@ -802,7 +780,6 @@ void PumpController::handleCalibrating() {
         Serial.print(CALIBRATION_MS / 1000);
         Serial.println(F(" s, nesahat"));
         cap_.startCalibration();
-        press_.startTare();              // lahvička ještě není: jehla v atmosféře
         phase_ = 1;
     } else if (phase_ == 1) {
         if (!cap_.calibrating()) {
@@ -810,8 +787,6 @@ void PumpController::handleCalibrating() {
             sayVal(F("# suche hodnoty: C1="), cap_.dryLower(), 3);
             sayVal(F(" C3="), cap_.dryUpper(), 3);
             Serial.println(F(" pF"));
-            press_.finishTare();
-            printPressure();
             phase_ = 2;
         }
     } else {

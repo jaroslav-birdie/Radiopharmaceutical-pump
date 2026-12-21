@@ -36,8 +36,8 @@ Platforma: Arduino Uno (ATmega328P @ 16 MHz).
 | D8  | Enkodér tlačítko |
 | D9  | Servo pacientský ventil (PWM) |
 | D10 | Servo vzduchový ventil (PWM) |
-| D11 | Tlakový modul HX710B – SCK |
-| D12 | Tlakový modul HX710B – DOUT |
+| D11 | volný (dřív HX710B – SCK) |
+| D12 | volný (dřív HX710B – DOUT) |
 | D13 | Klávesnice – START |
 | A0  | Klávesnice – STOP (nouzové zastavení, 2. stupeň) |
 | A1  | Klávesnice – PAUSE / PLAY (nouzové pozastavení a obnovení, 1. stupeň) |
@@ -46,14 +46,13 @@ Platforma: Arduino Uno (ATmega328P @ 16 MHz).
 | A4  | I2C SDA (OLED + FDC1004) |
 | A5  | I2C SCL (OLED + FDC1004) |
 
-> **Piny jsou nyní beze zbytku obsazené** (18/18 použitelných pinů D2-D13 + A0-A5).
-> Žádná další periferie se už bez uvolnění stávajícího pinu nevejde.
+> **Volné piny: D11, D12** (16/18 obsazeno). Další snímače přednostně na I2C.
 >
 > **Klávesnice (od 21. 12.):** společný vodič tlačítek jde **přímo na GND**
 > (dřív ho držel A2). Klávesy 10 ml a „20 ml" sdílí **A2** s interním
 > pull-upem: „20 ml" přímo na GND, 10 ml přes **10 kΩ** na GND (ADC < 80 =
 > „20 ml", 80–600 = 10 ml, nad = nic). STOP a PAUSE mají vlastní piny
-> (bezpečnostní tlačítka se nedělí). Tím se uvolnily D11/D12 pro tlak.
+> (bezpečnostní tlačítka se nedělí). Tím se uvolnily D11/D12 (HX710B odebrán, jsou volné).
 
 > **I2C sdílení**: SDA/SCL je sběrnice, ne bod-bod spojení – OLED (`0x3C`)
 > a FDC1004 (`0x50`) se připojují **paralelně na stejné A4/A5** a rozlišují se
@@ -221,44 +220,26 @@ MS1, MS2 → GND, MS3 → logické VCC driveru (trvale zapájeno na desce).
 
 ---
 
-## Tlakový senzor (HX710B + MPS20N0040D) – zatím jen měření
+## Tlakový senzor – zatím žádný
 
-> ⚠️ **21. 12. 17:21: modul HX710B je pro nás nepoužitelný – saturuje
-> u ≈ 5,5 kPa** (předtlak 3 ml dá ≈ 9 kPa, saturace už po ≈ 1,9 ml).
-> Snímač má rozsah 0–40 kPa (≈ 2,4 mV/kPa), ale HX710B má pevné zesílení
-> 128 = jen ±20 mV, offset můstku (raw 2,95 M při 0 kPa) ubere třetinu.
-> Měřítko `PRESS_COUNTS_PER_KPA 1e6` z dat sedí řádově (Boyle: ≈ 3 kPa/ml
-> při ≈ 34 ml uzavřeného plynu). **Modul je odpojený, sežene se snímač na
-> I2C s rozsahem 30–40 kPa** (např. Honeywell ABP 0–5 psi, XGZP6857D,
-> MPRLS) – na sběrnici, D11/D12 se uvolní. Firmware zatím běží beze změny
-> a bez modulu zapisuje `nan`. Otevřená otázka z logu: po odtlakování
-> v klidu 1,23 místo 0 (zbytkový přetlak – pomalý filtr? – nebo posun nuly).
+**Tlak se zatím neměří** (od 21. 12., firmware bez ovladače). Modul HX710B
++ MPS20N0040D byl nepoužitelný: pevné zesílení 128 (±20 mV) a offset můstku
+→ **saturace u ≈ 5,5 kPa**, předtlak 3 ml přitom dá ≈ 9 kPa (Boyle ≈ 3 kPa/ml
+při ≈ 34 ml uzavřeného plynu). Ovladač (`pressure.h/.cpp`) je odstraněn,
+historie v gitu.
 
-Modul „HX710B Pressure Sensor Module": snímač MPS20N0040D (0–40 kPa,
-relativní, můstek) + 24bit ADC HX710B (na některých kusech TM7711).
-**Rozhraní není I2C** – SCK (D11) + DOUT (D12), napájení 5 V.
-
+- **Shání se snímač na I2C** s rozsahem 30–40 kPa nad atmosférou – kandidáti
+  Adafruit MPRLS (0x18, vývod na hadičku, nutný hydrofobní filtr 0,2 µm),
+  LPS28DFW (0x5C/0x5D, zalitý gelem, ale bez vývodu – nutná těsná komůrka),
+  Honeywell ABP 0–5 psi, XGZP6857D. Na sběrnici A4/A5, žádný pin navíc.
 - **Umístění:** vzduchová větev **u lahvičky** (Luer T mezi portem V
-  vzduchového ventilu a vzduchovou jehlou) → vidí tlak v lahvičce při
-  předtlaku, tlačení, vyrovnání i v izolaci. **Nikdy na kapalinové cestě**
-  (čip není odolný proti kapalině, zbytečný objem s aktivitou). Před senzor
-  hydrofobní filtr 0,2 µm.
-- **Protokol:** DOUT LOW = převod hotový; 27 pulzů SCK = 24 bitů (MSB
-  první) + další převod diferenciálně 40 Hz. SCK v HIGH > 60 µs čip uspí →
-  každý pulz se zakázaným přerušením (`pressure.cpp`, čtení ~40 µs).
-- **Nula** (tára) při kalibraci (lahvička ještě není, jehla v atmosféře),
-  po kalibraci řádek `# tlak x kPa raw y` (i v `?`); bez dat
-  `# tlak: modul neodpovida, DOUT=1` (bez napájení / OUT nepřipojen /
-  prohozené SCK-OUT) nebo `DOUT=0` (OUT na GND).
-- **Měřítko je odhad** (`PRESS_COUNTS_PER_KPA 1e6`: ±20 mV = ±2²³ LSB,
-  snímač ~2,5 mV/kPa) – ověřit stříkačkou (Boyle: `p = 101,3·(V0/V1 − 1)`
-  kPa, V0 včetně hadičky). **Saturace** HX710B (raw ±8 388 607) možná už
-  kolem 8–16 kPa; odhad předtlaku 3 ml ≈ 10–20 kPa – ukáže první běh.
-- **Zatím o ničem nerozhoduje** – tlak jde jen do logu (sloupec za C1,
-  bez modulu `nan`). Plánované pojistky podle naměřených dat: ucpání
-  (tlak při tlačení nad mezí), přetlak lahvičky, netěsnost (předtlak
-  nezvedne tlak), vyrovnání (tlak před nasáváním k nule). **O zastavení
-  na hladině tlak nikdy nerozhoduje.**
+  vzduchového ventilu a vzduchovou jehlou), **nikdy na kapalinové cestě**.
+- **Log:** sloupec za C1 se zapisuje jako `0` (formát beze změny).
+- Plánované pojistky z dat: ucpání (tlak při tlačení nad mezí), přetlak
+  lahvičky, netěsnost (předtlak nezvedne tlak), vyrovnání (tlak před
+  nasáváním k nule). **O zastavení na hladině tlak nikdy nerozhoduje.**
+- Otevřená otázka z běhu 17:21 (HX710B): po odtlakování v klidu 1,23 kPa
+  místo 0 – zbytkový přetlak (pomalý filtr?) nebo posun nuly.
 
 ---
 
@@ -527,7 +508,7 @@ je neznámý tlakový stav samotné **stříkačky** po ručním osazení pístu
 - ❌ **Nikdy nepoužívej `delay()`** v `loop()` ani v ISR
 - ❌ **Nikdy nedynamicky alokuj paměť** (`new`, `malloc`)
 - ❌ **Nikdy nepřekračuj 80 % flash** ani **70 % SRAM**
-  (flash počítat z **32 256 B** = limit 25 804 B; `avr-size -C` počítá z 32 768 B a jádro linkovat jako knihovnu `core.a`, jinak vyjde o ~0,5 KB víc. 21. 12.: 25 704 B = 79,7 %, další funkce už jen za zkrácení výpisů)
+  (flash počítat z **32 256 B** = limit 25 804 B; `avr-size -C` počítá z 32 768 B a jádro linkovat jako knihovnu `core.a`, jinak vyjde o ~0,5 KB víc. 21. 12. bez tlaku: 24 782 B = 76,8 %)
 - ❌ **Nikdy nevolej `Serial.print()` v ISR**
 - ❌ **Nikdy nevolej blokovací funkce uvnitř ISR**
 
@@ -593,7 +574,6 @@ radiopharmaceutical-pump/
 ├── stepper.h / .cpp              # řízení krokových motorů
 ├── servo_valve.h / .cpp          # řízení ventilů servomotory
 ├── capacitive.h / .cpp           # FDC1004 kapacitní senzor (3 měření, používá CIN1 a CIN3)
-├── pressure.h / .cpp             # tlakový modul HX710B (SCK + DOUT, zatím jen měření)
 ├── level_detector.h / .cpp       # detekce kritické hladiny (čistá logika, i na PC)
 ├── display.h / .cpp              # OLED SH1106 (text po stránkách, indikátor)
 ├── serial_input.h / .cpp         # ovládání přes Serial Monitor
@@ -628,7 +608,7 @@ Významné akce se vypisují **heslovitě** na Serial z jedné tabulky zpráv
 v PROGMEM (`logger.cpp`, `logEvent(LOG_…)`); podrobnosti (`# [Iterace 3/11] …`)
 vypisuje `state_machine.cpp`. Řádky `# …` popisují, co systém dělá,
 `>>> …` čeká na Enter. Při tlačení se zapisují vzorky
-`cyklus;t_ms;faze;vzduch_ml;C1;P_kPa;C3` (50 ms; `P_kPa` = tlak, dřív 0; fáze `k` klid, `r` předtlak,
+`cyklus;t_ms;faze;vzduch_ml;C1;P;C3` (50 ms; `P` = tlak, zatím vždy 0; fáze `k` klid, `r` předtlak,
 `p`/`w` pacient otevřen = vzorky detektoru, `e` ostatní), po kalibraci řádek
 `# suche hodnoty:`. **Sériová linka 115200 Bd.** Výpisy zůstávají, dokud se
 vejdou do flash; při nedostatku místa se začnou omezovat.
@@ -685,7 +665,6 @@ má mírně jinou mechanickou nulu serva.
 | Časy | `SERVO_SETTLE_MS 1000`, `EQUALIZE_TIME_MS 1000`, `SALINE_SETTLE_MS 5000`, `CALIBRATION_MS 3000`, `LVL_REST_MS 2000`, `LVL_RESUME_SETTLE_MS 1500` |
 | Detekce | `LVL_BIN_SAMPLES 12`, `LVL_WIN_BINS 8`, `LVL_STOP_Q_MAX 0,37`, `LVL_STOP_C3_FRAC 0,40`, `LVL_ARM_FRAC 0,85`, `LVL_STEP_DROP 0,25`, `LVL_START_Q_MIN 0,60`, `LVL_VIAL_MIN_PF 0,25`, `LVL_PRE_Q_MAX 0,80`, `LVL_RESUME_BIN_Q_MAX 0,30` |
 | Senzor | `FDC1004_ADDR 0x50`, `CH_LOWER_CIN 1`, `CH_UPPER_CIN 3`, `CAP_SAMPLE_MS 50` |
-| Tlak | `PIN_PRESS_SCK 11`, `PIN_PRESS_DOUT 12`, `PRESS_SCK_PULSES 27`, `PRESS_COUNTS_PER_KPA 1e6` (odhad), `PRESS_TIMEOUT_MS 300` |
 | Klávesnice | `PIN_KEY_LADDER A2`, `KEY_ADC_20ML_MAX 80`, `KEY_ADC_10ML_MAX 600` |
 | Displej | `DISP_VIAL_ML 10` / `DISP_VIAL_ML_LARGE 25`, `DISP_RESIDUAL_ML 4`, `DISP_DILUTION 0,5`, `IND_*` |
 | Ventily (výchozí úhly) | pacient OPEN 0° / ISOLATE 90°; vzduch S↔V 90° / S↔F 0° / V↔F 180° |
