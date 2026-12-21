@@ -356,6 +356,13 @@ dosedací plochy dna (= vnější dno lahvičky):
   kontrola `L3/L1 > 1,00` na startu zrušena, zůstává jen výpis mapy a prahů
   po startu (`# Detekce: spodni prstenec C1=CIN1 …`). Příčina běhu 12:44
   nevyjasněna (suché hodnoty 1,947 / 1,486 pF proti 1,69 / 1,745 ve sketchi).
+  **Běh 13:07 se stejným výsledkem (5,4 mm) už s novým firmwarem** – při
+  vyjmutí/vložení lahvičky se „C1" chová jako horní prstenec. Jediný rozdíl
+  proti sketchi: produkce měřila jen MEAS1 = CIN1 + MEAS2 = CIN3, sketch
+  MEAS1..3 = CIN1..3. Stejný rozpor byl i 26. 11. (dotykový test v produkci
+  horní = CIN1, sketch testu 13 opak) → `capacitive.cpp` teď nastavuje čip
+  **přesně jako sketch** (3 měření, CIN2 nepřipojený). Ověřit na zařízení
+  (suché hodnoty mají vyjít ≈ 1,69 / 1,75 pF).
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,

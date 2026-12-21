@@ -3,14 +3,17 @@
 #include "config.h"
 
 // Vlastní minimální driver FDC1004 (I2C, adresa 0x50), jen Wire.
-// Dva kanály: MEAS1 = spodní prstenec (C1), MEAS2 = horní prstenec (C3),
-// vstupy CIN podle CH_*_CIN. Svislá elektroda je od 26. 11. odebrána.
+// Měří MEAS1..3 = CIN1..3 stejně jako sketch testů 13-17 (jen 2 měření
+// CIN1 + CIN3 prohazovalo prstence); používá spodní (C1) a horní (C3)
+// prstenec podle CH_*_CIN. Svislá elektroda je od 26. 11. odebrána.
 // Hodnoty v pF (raw / 2^19 + CAPDAC x 3,125) – podíly C3/C1 v detekci
 // potřebují absolutní hodnotu. REPEAT 400 S/s, čte se každých CAP_SAMPLE_MS.
 //
 // Konfigurace se zapisuje JEN se zastaveným měřením (FDC_CONF = 0, ~5 ms,
 // zápis CONF_MEASx, pak REPEAT) – zápis do běžícího převodu čip zasekne
 // (potvrzeno testem 6, viz CLAUDE.md).
+
+#define FDC_MEAS_COUNT      3   // MEAS1..3 = CIN1..3
 
 class CapSensor {
 public:
@@ -34,12 +37,12 @@ public:
 private:
     void     writeReg(uint8_t reg, uint16_t value);
     uint16_t readReg(uint8_t reg);
-    int32_t  readRaw(uint8_t meas);      // meas = 0..1 (MEAS1..2)
+    int32_t  readRaw(uint8_t meas);      // meas = 0..2 (MEAS1..3)
     void     applyConfig();
     void     autoCapdac(uint8_t meas);
     void     watchFrozen();
 
-    uint8_t  capdac_[2] = {0, 0};
+    uint8_t  capdac_[FDC_MEAS_COUNT] = {0, 0, 0};
     float    pf_[2] = {0.0f, 0.0f};    // [0] = C1 spodní, [1] = C3 horní
     float    prevPf_[2] = {0.0f, 0.0f};
     uint8_t  same_[2] = {0, 0};

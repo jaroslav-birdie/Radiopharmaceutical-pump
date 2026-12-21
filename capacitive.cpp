@@ -10,14 +10,17 @@
 #define FDC_CONF_RESET      0x8000    // FDC_CONF bit 15 = softwarový reset
 // CONF_MEASx: CHA[15:13] = CINx, CHB[12:10] = 0b100 (CAPDAC), CAPDAC[9:5]
 #define FDC_CHB_CAPDAC      0x4
-// FDC_CONF: RATE[11:10] = 11 (400 S/s), REPEAT[8] = 1, MEAS_1..2[7:6] = 1
-#define FDC_CONF_RUN        ((3 << 10) | (1 << 8) | (3 << 6))
-#define FDC_MEAS_COUNT      2
+// FDC_CONF: RATE[11:10] = 11 (400 S/s), REPEAT[8] = 1, MEAS_1..3[7:5] = 1
+#define FDC_CONF_RUN        ((3 << 10) | (1 << 8) | (7 << 5))
 
-// Měření MEASx (0 = C1 spodní, 1 = C3 horní) -> vstup CIN (0..3)
-static const uint8_t MEAS_CIN[FDC_MEAS_COUNT] = {
-    CH_LOWER_CIN - 1, CH_UPPER_CIN - 1
-};
+// Čip se nastavuje PŘESNĚ jako ve sketchi testů 13-17: MEAS1..3 = CIN1..3
+// (i nepřipojený CIN2). Dřívější produkční nastavení (jen MEAS1 = CIN1,
+// MEAS2 = CIN3) dávalo v zařízení prohozené prstence (běhy 21. 12. 12:44
+// a 13:07: výsledek "CIN1" se choval jako horní prstenec, suché hodnoty
+// 1,96 / 1,50 pF proti 1,69 / 1,75 ve sketchi) – stejně dopadl dotykový
+// test 26. 11. v produkci proti sketchi testu 13.
+// Elektroda (0 = C1 spodní, 1 = C3 horní) -> měření MEASx (= vstup CINx)
+static const uint8_t ELEC_MEAS[2] = { CH_LOWER_CIN - 1, CH_UPPER_CIN - 1 };
 
 void CapSensor::writeReg(uint8_t reg, uint16_t value) {
     Wire.beginTransmission(FDC1004_ADDR);
@@ -51,7 +54,7 @@ void CapSensor::applyConfig() {
     writeReg(FDC_REG_FDC_CONF, 0);
     delay(FDC_STOP_MS);
     for (uint8_t i = 0; i < FDC_MEAS_COUNT; i++) {
-        writeReg(FDC_REG_CONF_MEAS1 + i, ((uint16_t)MEAS_CIN[i] << 13)
+        writeReg(FDC_REG_CONF_MEAS1 + i, ((uint16_t)i << 13)
                  | ((uint16_t)FDC_CHB_CAPDAC << 10) | ((uint16_t)capdac_[i] << 5));
     }
     writeReg(FDC_REG_FDC_CONF, FDC_CONF_RUN);
@@ -86,7 +89,7 @@ bool CapSensor::begin() {
 
 // Zamrzlý převodník: N bitově stejných vzorků za sebou na C1 nebo C3.
 void CapSensor::watchFrozen() {
-    for (uint8_t e = 0; e < FDC_MEAS_COUNT; e++) {
+    for (uint8_t e = 0; e < 2; e++) {
         same_[e] = (pf_[e] == prevPf_[e]) ? same_[e] + 1 : 0;
         prevPf_[e] = pf_[e];
         if (same_[e] >= FDC_FROZEN_LIMIT) {
@@ -101,8 +104,9 @@ void CapSensor::update() {
         return;
     }
     lastSample_ = now;
-    for (uint8_t e = 0; e < FDC_MEAS_COUNT; e++) {
-        pf_[e] = readRaw(e) / FDC_RAW_PER_PF + capdac_[e] * CAPDAC_STEP_PF;
+    for (uint8_t e = 0; e < 2; e++) {
+        uint8_t m = ELEC_MEAS[e];
+        pf_[e] = readRaw(m) / FDC_RAW_PER_PF + capdac_[m] * CAPDAC_STEP_PF;
     }
     watchFrozen();
     newSample_ = true;
