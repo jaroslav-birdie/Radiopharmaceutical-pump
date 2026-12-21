@@ -223,6 +223,17 @@ MS1, MS2 → GND, MS3 → logické VCC driveru (trvale zapájeno na desce).
 
 ## Tlakový senzor (HX710B + MPS20N0040D) – zatím jen měření
 
+> ⚠️ **21. 12. 17:21: modul HX710B je pro nás nepoužitelný – saturuje
+> u ≈ 5,5 kPa** (předtlak 3 ml dá ≈ 9 kPa, saturace už po ≈ 1,9 ml).
+> Snímač má rozsah 0–40 kPa (≈ 2,4 mV/kPa), ale HX710B má pevné zesílení
+> 128 = jen ±20 mV, offset můstku (raw 2,95 M při 0 kPa) ubere třetinu.
+> Měřítko `PRESS_COUNTS_PER_KPA 1e6` z dat sedí řádově (Boyle: ≈ 3 kPa/ml
+> při ≈ 34 ml uzavřeného plynu). **Modul je odpojený, sežene se snímač na
+> I2C s rozsahem 30–40 kPa** (např. Honeywell ABP 0–5 psi, XGZP6857D,
+> MPRLS) – na sběrnici, D11/D12 se uvolní. Firmware zatím běží beze změny
+> a bez modulu zapisuje `nan`. Otevřená otázka z logu: po odtlakování
+> v klidu 1,23 místo 0 (zbytkový přetlak – pomalý filtr? – nebo posun nuly).
+
 Modul „HX710B Pressure Sensor Module": snímač MPS20N0040D (0–40 kPa,
 relativní, můstek) + 24bit ADC HX710B (na některých kusech TM7711).
 **Rozhraní není I2C** – SCK (D11) + DOUT (D12), napájení 5 V.
@@ -503,7 +514,7 @@ je neznámý tlakový stav samotné **stříkačky** po ručním osazení pístu
 - ✅ Při `ST_EMERGENCY_STOP`: okamžitě `PATIENT_VALVE_ISOLATE`, `AIR_VALVE_VIAL_TO_FILTER`, zastavit oba krokové motory
 - ✅ Při `ST_PAUSED`: zastavit oba krokové motory, ventily ponechat v aktuální poloze (na rozdíl od STOP se nemusí uzavírat, protože PAUSE má pokračovat automaticky ve stejném kroku)
 - ✅ Pokud FDC1004 hlásí kritickou hladinu při stlačování vzduchu → okamžitě stop motor, `PATIENT_VALVE_ISOLATE`
-- ⚠️ Hlídání ucpání (jehla, hadička) **zatím není** – kapacitou z prstenců nejde (nad elektrodami signál stojí, v pásmu prstenců šum předstírá pohyb). **Tlakový senzor je zapojen** (HX710B, D11/D12), zatím jen měří do logu – pojistky až z dat. Do té doby obsluha hlídá tok vizuálně, limit `MAX_AIR_REFILLS` = 3 (Fáze 1a 6)
+- ⚠️ Hlídání ucpání (jehla, hadička) **zatím není** – kapacitou z prstenců nejde (nad elektrodami signál stojí, v pásmu prstenců šum předstírá pohyb). **Tlakový senzor se shání** (HX710B saturoval u ≈ 5,5 kPa, bude snímač na I2C) – pojistky až z dat. Do té doby obsluha hlídá tok vizuálně, limit `MAX_AIR_REFILLS` = 3 (Fáze 1a 6)
 - ✅ Počet cyklů doplnění vzduchu (`ST_P1_EQUALIZE`/`ST_ITER_EQUALIZE` → `ST_P1_FILL_AIR`/`ST_ITER_FILL_AIR`) se počítá **jak ve Fázi 1, tak v každé jednotlivé iteraci zvlášť**; po překročení `MAX_AIR_REFILLS` bez dosažení kritické hladiny → `ST_ALARM_EXCESS_AIR` (chování jako `ST_EMERGENCY_STOP`, indikuje možnou netěsnost systému)
 - ✅ **O ukončení tlačení rozhoduje výhradně detekce změn kapacity** (FDC1004), nikdy objem vytlačeného vzduchu. Vzduch je jen hnací médium; vazba mezi vytlačeným vzduchem a hladinou v lahvičce není stálá (stlačitelnost, tlak v celém systému, měnící se tlak u pacienta). Objem se proto **neučí ani neopakuje** z předchozí iterace – ani po úspěšné detekci v ředicím cyklu se nesmí jen „aplikovat stejné množství vzduchu"
 - ✅ Objem vzduchu ve stříkačce se sleduje (čítáním kroků) **jen kvůli správnému plnění stříkačky**: poznat, že dochází a je třeba doplnit, a při nasátí **nikdy nepřekročit kapacitu** (`VOL_AIR_SYRINGE_MAX_ML` = 10 ml, výchozí stav plná) – nasátí doplní stříkačku nejvýš na plný objem
