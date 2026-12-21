@@ -48,6 +48,28 @@ struct ValveAngles {
     uint8_t airVialToFilter;
 };
 
+// Co se právě děje - poslední řádek OLED. Akce od ACT_VALVE po ACT_SETTLE
+// mají běžící indikátor (bod ve spodních řádcích pixelů).
+enum Activity : uint8_t {
+    ACT_NONE = 0,
+    ACT_VALVE,           // přejezd ventilů
+    ACT_CALIB,           // kalibrace
+    ACT_LEVEL_CHECK,     // klid před tlačením
+    ACT_PRESSURIZE,      // předtlak
+    ACT_AIR_PUSH,        // tlačení k pacientovi
+    ACT_AIR_INTAKE,      // nasátí vzduchu
+    ACT_EQUALIZE,        // vyrovnání / odtlakování přes filtr
+    ACT_PHYSIO,          // dávka roztoku
+    ACT_SETTLE,          // ustálení po roztoku
+    ACT_WAIT_USER,       // výzva >>> - čeká se na obsluhu
+    ACT_PAUSED,
+    ACT_STOP,
+    ACT_ERROR,
+    ACT_AIR_ALARM,
+    ACT_COMPLETE,
+    ACT_COUNT
+};
+
 class PumpController {
 public:
     void begin();
@@ -82,6 +104,10 @@ private:
     void printStatus();
     void logSample();                    // zápis vzorku pro přehrání (SAMPLE_LOG)                  // příkaz '?'
     void refreshDisplay();
+    bool motorsBusy() const;             // motor jede (ne pauza) - nekreslit text
+    void setActivity(Activity a);        // poslední řádek OLED
+    void drawActivity();
+    void updateIndicator();              // bod ve spodních řádcích pixelů
     bool inputPressed(Key k);            // klávesnice NEBO Serial
 
     // --- EEPROM ---
@@ -150,4 +176,11 @@ private:
     // --- displej ---
     uint32_t lastDisplay_ = 0;
     bool     dispDirty_ = true;
+    Activity activity_ = ACT_NONE;
+    Activity savedActivity_ = ACT_NONE;  // pro návrat z PAUSE
+    bool     actDirty_ = false;          // řádek akce čeká na stojící motory
+    uint8_t  indX_ = 0;                  // poloha bodu indikátoru [px]
+    int8_t   indDir_ = IND_PX_STEP;
+    bool     indShown_ = false;
+    uint32_t indT_ = 0;
 };

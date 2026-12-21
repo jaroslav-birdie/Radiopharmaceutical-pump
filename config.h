@@ -202,5 +202,17 @@
                                      // (pokud je obraz vodorovně posunutý,
                                      // zkus 0 nebo 4)
 
+// Řádky OLED: 4 textové řádky na stránkách 0/2/4/6, na posledním (6) co se
+// právě děje. Stránka 7 (y 56-63) je bez textu - ve spodních dvou řádcích
+// pixelů (y 62-63) jezdí 2x2 bod jako indikátor probíhající akce.
+#define DISP_ACTIVITY_ROW        6   // textový řádek "co se děje"
+#define IND_PAGE                 7   // stránka indikátoru
+#define IND_BITS              0xC0   // y 62-63 ve stránce 7
+#define IND_PX_STEP              2   // posun bodu [px]
+#define IND_STEP_MS            60UL  // perioda posunu (cesta přes šířku ~3,8 s)
+#define IND_FORCE_MS          240UL  // nejdéle bez posunu i při rychlém motoru
+#define IND_SLACK_US         1000UL  // posun jen, je-li do dalšího kroku motoru >= 1 ms
+                                     // (zápis bodu ~0,9 ms při I2C 100 kHz)
+
 // === SÉRIOVÁ LINKA ===
 #define BAUD_RATE           115200     // 115200 kvůli zápisu vzorků (20 řádků/s); Serial Monitor nastavit stejně

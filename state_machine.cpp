@@ -180,6 +180,28 @@ void PumpController::loadValveAngles() {
     }
 }
 
+// Texty posledního řádku OLED (pořadí = enum Activity)
+static const char ACT_T0[]  PROGMEM = "";
+static const char ACT_T1[]  PROGMEM = "valve move";
+static const char ACT_T2[]  PROGMEM = "calibration";
+static const char ACT_T3[]  PROGMEM = "level check";
+static const char ACT_T4[]  PROGMEM = "pressurization";
+static const char ACT_T5[]  PROGMEM = "air push";
+static const char ACT_T6[]  PROGMEM = "air intake";
+static const char ACT_T7[]  PROGMEM = "pressure equal";
+static const char ACT_T8[]  PROGMEM = "physio push";
+static const char ACT_T9[]  PROGMEM = "settling";
+static const char ACT_T10[] PROGMEM = "waiting for user";
+static const char ACT_T11[] PROGMEM = "paused";
+static const char ACT_T12[] PROGMEM = "STOP";
+static const char ACT_T13[] PROGMEM = "error";
+static const char ACT_T14[] PROGMEM = "air alarm";
+static const char ACT_T15[] PROGMEM = "complete";
+static const char *const ACT_TEXTS[ACT_COUNT] PROGMEM = {
+    ACT_T0, ACT_T1, ACT_T2, ACT_T3, ACT_T4, ACT_T5, ACT_T6, ACT_T7,
+    ACT_T8, ACT_T9, ACT_T10, ACT_T11, ACT_T12, ACT_T13, ACT_T14, ACT_T15
+};
+
 // ============================================================
 //  Hlavní smyčka
 // ============================================================
@@ -187,6 +209,7 @@ void PumpController::loadValveAngles() {
 void PumpController::update() {
     airSyr_.update();
     salSyr_.update();
+    updateIndicator();
     cap_.update();
     sampleFresh_ = cap_.takeSample();
     kb_.update();
@@ -252,6 +275,13 @@ void PumpController::changeState(State s) {
     dispDirty_ = true;
     promptShown_ = false;
     stepWait_ = false;
+    switch (s) {
+        case ST_COMPLETE:         setActivity(ACT_COMPLETE);  break;
+        case ST_EMERGENCY_STOP:   setActivity(ACT_STOP);      break;
+        case ST_ALARM_EXCESS_AIR: setActivity(ACT_AIR_ALARM); break;
+        case ST_ERROR:            setActivity(ACT_ERROR);     break;
+        default: break;
+    }
     announceState(prev);
 }
 
@@ -282,6 +312,7 @@ void PumpController::announceState(State prev) {
     // lahvička je pod tlakem, čekat nemá smysl.
     if (stepMode_ && isProcessState(prev) && !pushResume_) {
         stepWait_ = true;
+        setActivity(ACT_WAIT_USER);
         ser_.flush();
         Serial.print(F(">>> "));
         Serial.print(iter_ == 0 ? (preDone_ ? F("[Faze 1b] ") : F("[Faze 1a] ")) : iter_ > ITER_COUNT ? F("[Zaverecne vytlaceni] ") : F("[Iterace] "));
@@ -318,6 +349,9 @@ bool PumpController::takeConfirm() {
 // Výzva obsluze: vypíše se jednou, pak se čeká na Enter (nebo START).
 bool PumpController::confirmed(const __FlashStringHelper *prompt) {
     if (!promptShown_) {
+        if (activity_ < ACT_PAUSED) {    // chybu / alarm na displeji nepřepsat
+            setActivity(ACT_WAIT_USER);
+        }
         ser_.flush();
         Serial.print(F(">>> "));
         Serial.print(prompt);
@@ -414,6 +448,8 @@ void PumpController::pauseSystem() {
     airSyr_.pause();
     salSyr_.pause();
     // Ventily zůstávají v aktuální poloze – PAUSE pokračuje ve stejném kroku
+    savedActivity_ = activity_;
+    setActivity(ACT_PAUSED);
     logEvent(LOG_PAUSED);
     Serial.println(F(">>> PAUZA: p = pokracovat, x = STOP"));
     state_ = ST_PAUSED;
@@ -426,6 +462,7 @@ void PumpController::resumeSystem() {
     phaseT_ = millis();
     airSyr_.resume();
     salSyr_.resume();
+    setActivity(savedActivity_);
     logEvent(LOG_RESUMED);
     dispDirty_ = true;
 }
@@ -434,6 +471,7 @@ void PumpController::resumeSystem() {
 // kapacity; dojde-li vzduch dřív, stříkačka se doplní. Objem vzduchu
 // o hladině nic neříká (stlačitelnost, tlak v systému a u pacienta).
 void PumpController::startAirPush() {
+    setActivity(ACT_AIR_PUSH);
     float pushable = airMl_;
     sayPrefix();
     Serial.print(F("Tlaceni, ve strikacce "));
@@ -553,6 +591,7 @@ void PumpController::onLevelResult(LevelResult r) {
         return;
     }
     phase_ = PP_STOPPED;
+    setActivity(ACT_EQUALIZE);           // odtlakování lahvičky
     if (r == LVL_PRE_STOP) {
         // Fáze 1a hotova: odtlakovat, vyrovnat, nasát plnou stříkačku
         // a dotlačit (Fáze 1b) - doplnění vzduchu nepadne těsně před práh.
@@ -666,6 +705,7 @@ void PumpController::restStartCheck() {
             Serial.println(F("Hladina uz na kriticke urovni - tlaceni se vynechava"));
             logEvent(LOG_CRITICAL_LEVEL);
             pushesDone_++;
+            setActivity(ACT_EQUALIZE);
             phase_ = PP_STOPPED;         // odtlakování, měření, roztok
             return;
         }
@@ -683,6 +723,7 @@ void PumpController::restStartCheck() {
     Serial.print(F("Lahvicka OK. Predtlak "));
     Serial.print(pre, 2);
     Serial.println(F(" ml (pacient uzavren)"));
+    setActivity(ACT_PRESSURIZE);
     logEvent(LOG_PRECOMPRESS);
     airSyr_.startMove(pre, true, PRECOMP_SPEED_FACTOR);
     pushActive_ = true;
@@ -695,6 +736,7 @@ void PumpController::restStartCheck() {
 
 void PumpController::handleInit() {
     if (!valvesSettled()) {
+        setActivity(ACT_VALVE);
         return;
     }
     if (confirmed(F("PRIPRAVA: ventily, strikacky (vzduch PLNA 10 ml). Studna PRAZDNA, bez lahvicky."))) {
@@ -721,6 +763,7 @@ void PumpController::handleCalibrating() {
             sensorFault();
             return;
         }
+        setActivity(ACT_CALIB);
         Serial.print(F("# Kalibrace "));
         Serial.print(CALIBRATION_MS / 1000);
         Serial.println(F(" s, nesahat"));
@@ -767,6 +810,7 @@ void PumpController::handleCalibrating() {
 void PumpController::handlePushAir(bool phase1) {
     switch (phase_) {
         case PP_AIR_VALVE:
+            setActivity(ACT_VALVE);
             logEvent(LOG_VALVE_AIR_MOVE);
             airValve_.moveTo(angles_.airSyrToVial);
             phase_ = PP_AIR_SETTLE;
@@ -786,6 +830,7 @@ void PumpController::handlePushAir(bool phase1) {
             } else {
                 restSumC1_ = restSumC3_ = 0.0f;
                 restN_ = 0;
+                setActivity(ACT_LEVEL_CHECK);
                 logCycle_++;             // nové tlačení = nový cyklus v zápisu vzorků
                 logT0_ = millis();
                 sayPrefix();
@@ -798,6 +843,7 @@ void PumpController::handlePushAir(bool phase1) {
             break;
         case PP_VIAL_WAIT:
             if (confirmed(F("Lahvicka CHYBI / prazdna - vloz ji."))) {
+                setActivity(ACT_LEVEL_CHECK);
                 restSumC1_ = restSumC3_ = 0.0f;
                 restN_ = 0;
                 phaseT_ = millis();
@@ -817,6 +863,7 @@ void PumpController::handlePushAir(bool phase1) {
                 // přebytek předtlaku teče k pacientovi hned.
                 lvl_.reset();
                 lvl_.setPreStop(phase1 && !preDone_);
+                setActivity(ACT_AIR_PUSH);       // pacient se otevírá, detekce běží
                 fitLogged_ = 0;
                 refills_ = 0;
                 logEvent(LOG_VALVE_PATIENT_MOVE);
@@ -872,6 +919,7 @@ void PumpController::handlePushAir(bool phase1) {
                     Serial.print(F("Strikacka prazdna - pacient UZAVREN, doplneni "));
                     Serial.print(refills_); Serial.print('/'); Serial.print(maxRefills);
                     Serial.println(F(" (lahvicka pod tlakem)"));
+                    setActivity(ACT_VALVE);
                     logEvent(LOG_VALVE_PATIENT_MOVE);
                     patientValve_.moveTo(angles_.patientIsolate);
                     pushResume_ = true;
@@ -921,6 +969,7 @@ void PumpController::handlePushAir(bool phase1) {
                     // tento objem se vytlačí pacientovi. Další roztok už se
                     // nepřidává. Na úplný konec se vzduchová stříkačka
                     // naplní na plný objem (výchozí stav pro další použití).
+                    setActivity(ACT_AIR_INTAKE);
                     logEvent(LOG_VALVE_AIR_MOVE);
                     airValve_.moveTo(angles_.airSyrToFilter);
                     phase_ = PP_FINAL_VALVE;
@@ -964,6 +1013,7 @@ void PumpController::handleEqualize(bool phase1) {
         case 0:
             sayPrefix();
             Serial.println(F("Vyrovnani tlaku (V-F)"));
+            setActivity(ACT_EQUALIZE);
             logEvent(LOG_EQUALIZE);
             airValve_.moveTo(angles_.airVialToFilter);
             phase_ = 1;
@@ -986,6 +1036,7 @@ void PumpController::handleEqualize(bool phase1) {
 void PumpController::handleFillAir(bool phase1) {
     switch (phase_) {
         case 0:
+            setActivity(ACT_AIR_INTAKE);
             logEvent(LOG_VALVE_AIR_MOVE);
             airValve_.moveTo(angles_.airSyrToFilter);
             phase_ = 1;
@@ -1047,6 +1098,7 @@ void PumpController::handleAddSaline() {
             sayVal(F("Pridani "), VOL_SAL_ITER_ML, 2);
             sayVal(F(" ml roztoku, ve strikacce zbyde "), salMl_ - VOL_SAL_ITER_ML, 1);
             Serial.println(F(" ml"));
+            setActivity(ACT_PHYSIO);
             logEvent(LOG_SALINE_PUSH);
             dispDirty_ = true;
             refreshDisplay();
@@ -1059,6 +1111,7 @@ void PumpController::handleAddSaline() {
                 dispDirty_ = true;
                 sayPrefix();
                 Serial.println(F("Ustaleni po pridani roztoku 5 s"));
+                setActivity(ACT_SETTLE);
                 phaseT_ = millis();
                 phase_ = 2;
             }
@@ -1096,10 +1149,11 @@ void PumpController::handlePaused() {
 // Překresluje jen při stojících motorech – kreslení řádku trvá ~3 ms
 // a nesmí rozhodit časování kroků.
 void PumpController::refreshDisplay() {
-    bool motorsBusy = (!airSyr_.idle() && !airSyr_.paused())
-                   || (!salSyr_.idle() && !salSyr_.paused());
-    if (motorsBusy) {
+    if (motorsBusy()) {
         return;
+    }
+    if (actDirty_) {
+        drawActivity();
     }
     uint32_t now = millis();
     if (!dispDirty_ && (now - lastDisplay_) < DISPLAY_REFRESH_MS) {
@@ -1139,5 +1193,78 @@ void PumpController::refreshDisplay() {
     appendText(e, PSTR("ml"));
     disp_.drawRow(4, buf);
 
-    disp_.drawRow(6, "");
+    drawActivity();
+}
+
+bool PumpController::motorsBusy() const {
+    return (!airSyr_.idle() && !airSyr_.paused())
+        || (!salSyr_.idle() && !salSyr_.paused());
+}
+
+// Nová akce: text se kreslí hned, stojí-li motory (volá se před startem
+// pohybu), jinak až se zastaví - kreslení řádku by rozhodilo kroky.
+void PumpController::setActivity(Activity a) {
+    if (a == activity_) {
+        return;
+    }
+    activity_ = a;
+    actDirty_ = true;
+    if (!motorsBusy()) {
+        drawActivity();
+    }
+}
+
+void PumpController::drawActivity() {
+    char buf[22];
+    strncpy_P(buf, (const char *)pgm_read_ptr(&ACT_TEXTS[activity_]), sizeof(buf) - 1);
+    buf[sizeof(buf) - 1] = '\0';
+    disp_.drawRow(DISP_ACTIVITY_ROW, buf);
+    actDirty_ = false;
+}
+
+// Indikátor akce: 2x2 bod jezdí ve spodních dvou řádcích pixelů zleva
+// doprava a zpět, dokud akce běží. Zápis (~0,9 ms) se vkládá do mezery
+// mezi kroky motorů; u rychlých pohybů (perioda < 1 ms) nejpozději po
+// IND_FORCE_MS - motor se tím zpozdí o ~1 %, objem se počítá z kroků.
+static_assert(IND_PX_STEP == 2, "updateIndicator zapisuje 4 sloupce = posun o 2 px");
+
+void PumpController::updateIndicator() {
+    bool anim = activity_ >= ACT_VALVE && activity_ <= ACT_SETTLE;
+    uint8_t buf[4] = {0, 0, 0, 0};
+    if (!anim) {
+        if (indShown_) {                 // smazat bod
+            disp_.drawStrip(IND_PAGE, indX_, buf, 2);
+            indShown_ = false;
+        }
+        return;
+    }
+    uint32_t dt = millis() - indT_;
+    if (dt < IND_STEP_MS) {
+        return;
+    }
+    if (dt < IND_FORCE_MS && (airSyr_.usToNextStep() < IND_SLACK_US
+                              || salSyr_.usToNextStep() < IND_SLACK_US)) {
+        return;
+    }
+    indT_ = millis();
+    if (!indShown_) {
+        buf[0] = buf[1] = IND_BITS;
+        disp_.drawStrip(IND_PAGE, indX_, buf, 2);
+        indShown_ = true;
+        return;
+    }
+    if ((indDir_ > 0 && indX_ >= 128 - 2) || (indDir_ < 0 && indX_ == 0)) {
+        indDir_ = -indDir_;
+    }
+    // Jeden zápis 4 sloupců: starou polohu smazat, novou nakreslit
+    uint8_t from;
+    if (indDir_ > 0) {
+        from = indX_;
+        buf[2] = buf[3] = IND_BITS;
+    } else {
+        from = indX_ - IND_PX_STEP;
+        buf[0] = buf[1] = IND_BITS;
+    }
+    disp_.drawStrip(IND_PAGE, from, buf, 4);
+    indX_ += indDir_;
 }

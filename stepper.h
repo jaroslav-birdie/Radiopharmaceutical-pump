@@ -24,6 +24,7 @@ public:
     bool  idle() const { return remaining_ == 0; }
     bool  paused() const { return paused_; }
     float movedMl() const;                 // skutečně ujetý objem od startMove()
+    uint32_t usToNextStep() const;         // do dalšího kroku [us]; stojí = 0xFFFFFFFF
 
 private:
     uint8_t  stepPin_ = 0;

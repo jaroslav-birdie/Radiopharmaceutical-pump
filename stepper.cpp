@@ -63,6 +63,16 @@ void StepperMotor::stop() {
     paused_ = false;
 }
 
+// Kolik času zbývá do dalšího kroku - krátké I2C zápisy (indikátor na
+// OLED) se vkládají jen do mezery mezi kroky, aby je nezpozdily.
+uint32_t StepperMotor::usToNextStep() const {
+    if (remaining_ == 0 || paused_) {
+        return 0xFFFFFFFFUL;
+    }
+    uint32_t el = micros() - lastStepUs_;
+    return (el >= curIntervalUs_) ? 0 : curIntervalUs_ - el;
+}
+
 float StepperMotor::movedMl() const {
     return (float)done_ / stepsPerMl_;
 }

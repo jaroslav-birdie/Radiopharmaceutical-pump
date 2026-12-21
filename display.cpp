@@ -67,14 +67,28 @@ void PumpDisplay::begin() {
 
 // Vybere stránku (0xB0-0xB7) a nastaví počáteční sloupec přes dvě
 // jednobajtové "nibble" instrukce (SH1106 nemá rozsahový příkaz 0x21).
-void PumpDisplay::setWindow(uint8_t row) {
-    uint8_t colLow  = 0x00 | (OLED_COL_OFFSET & 0x0F);
-    uint8_t colHigh = 0x10 | (OLED_COL_OFFSET >> 4);
+void PumpDisplay::setWindow(uint8_t row, uint8_t col) {
+    uint8_t c = col + OLED_COL_OFFSET;
+    uint8_t colLow  = 0x00 | (c & 0x0F);
+    uint8_t colHigh = 0x10 | (c >> 4);
     Wire.beginTransmission(OLED_ADDR);
     Wire.write((uint8_t)0x00);
     Wire.write((uint8_t)(0xB0 | row));   // vyber stránku (page)
     Wire.write(colLow);
     Wire.write(colHigh);
+    Wire.endTransmission();
+}
+
+void PumpDisplay::drawStrip(uint8_t page, uint8_t col, const uint8_t *data, uint8_t n) {
+    if (!present_ || page > 7) {
+        return;
+    }
+    setWindow(page, col);
+    Wire.beginTransmission(OLED_ADDR);
+    Wire.write((uint8_t)0x40);           // řídicí bajt: data
+    for (uint8_t i = 0; i < n && col + i < 128; i++) {
+        Wire.write(data[i]);
+    }
     Wire.endTransmission();
 }
 

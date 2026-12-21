@@ -13,8 +13,11 @@ public:
     void clear();
     // Vypíše text (max 21 znaků) na řádek 0-7; zbytek řádku se smaže.
     void drawRow(uint8_t row, const char *text);
+    // Zapíše n bajtů (svislé sloupce 8 px) do stránky page od sloupce col.
+    // Jedna stránka, pár bajtů (~0,9 ms) - indikátor akce za jízdy motoru.
+    void drawStrip(uint8_t page, uint8_t col, const uint8_t *data, uint8_t n);
 
 private:
-    void setWindow(uint8_t row);
+    void setWindow(uint8_t row, uint8_t col = 0);
     bool present_ = false;
 };
