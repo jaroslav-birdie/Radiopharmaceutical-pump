@@ -77,7 +77,7 @@ Platforma: Arduino Uno (ATmega328P @ 16 MHz).
 - **Pacientská hadička**: délka 40 cm, vnitřní průměr 1 mm (~0,31 ml objem)
 - **Zpětný ventil v pacientské cestě se nepoužívá** (21. 12. zkoušen, ucpával
   tok i v propustném směru) – zpětný tok hlídá servo ventil pacienta.
-- **Penicilinka**: 10 ml nebo 20 ml varianta
+- **Penicilinka**: 10 ml nebo 25 ml varianta (klávesa a piny se dál jmenují 20 ml)
 
 ### Výchozí stav stříkaček při startu
 
@@ -89,7 +89,7 @@ Platforma: Arduino Uno (ATmega328P @ 16 MHz).
 Krokové motory **nemají endstopy** – poloha se sleduje výhradně čítáním kroků od výchozího stavu.
 Výchozí stav musí být vždy fyzicky zajištěn obsluhou před stiskem START.
 
-**Penicilinka**: 10 ml i 20 ml varianta jsou fyzicky **totožná lahvička** – liší se pouze
+**Penicilinka**: 10 ml i 25 ml varianta jsou (předpoklad, ověřit) fyzicky **totožná lahvička** – liší se pouze
 množstvím náplně, ne geometrií. Poloha snímací elektrody (kritická hladina) i kalibrační
 postup jsou tedy pro obě varianty identické.
 
@@ -397,7 +397,27 @@ dosedací plochy dna (= vnější dno lahvičky):
   **Fáze 1:** vzduch došel, když hladina už byla v cíli (koš 0,35, okno 0,42);
   po doplnění 1,5 s bez vzorků + 3 koše → stop o ≈ 0,2–0,3 mm níž (bezpečný
   směr). Možná úprava (neprovedena): po znovuotevření stop, je-li koš ≤ 0,30.
-- **Chyby za běhu jsou obnovitelné (21. 12.):** skok C1, hladina pod
+- **Fáze 1 rozdělena na 1a/1b (21. 12.)** – první vytlačení nese největší
+  aktivitu, doplnění vzduchu těsně před prahem (běh 14:35) se nesmí opakovat.
+  **1a (předvytlačení):** jako dosud, navíc **předstop** při okně
+  `L3/L1 ≤ 0,80` a `L1 ≥ 1,5 pF` (`LVL_PRE_Q_MAX`, `LVL_PRE_L1_MIN`; L1 hlídá,
+  že hladina 25ml lahvičky už je pod `SHLD2`), limit doplnění
+  `MAX_AIR_REFILLS_P1A` = 6, stop 0,37 platí dál jako pojistka. Po předstopu:
+  pacient izolován → odtlakování → vyrovnání → plná stříkačka → **1b** jako
+  iterace (klid bez kontroly 0,60, jako po přerušení; je-li už ≤ 0,37,
+  tlačení se vynechá) → předtlak 3 ml → tlačení do 0,37 → roztok. Přehrání
+  26 produkčních tlačení: od předstopu do stopu **2,4–3,7 ml** vzduchu
+  (k dispozici 7 ml po předtlaku); v zápisu vzorků je Fáze 1 teď **dva
+  cykly** (14 místo 13). **Pojistka po doplnění** (všechna tlačení): první
+  koš po znovuotevření s `L3/L1 ≤ 0,30` (`LVL_RESUME_BIN_Q_MAX`) zastaví hned
+  (`KRITICKA HLADINA (po doplneni)`); v přehrání zasáhne jen Fázi 1 běhu
+  14:35 (o 1,2 s dřív), ostatní zastavení na stejném vzorku.
+  `replay.cpp` vypisuje i předstop. **Ověřit na zařízení**, 25ml lahvička
+  ve studni neověřena.
+- **Volba náplně lahvičky (jen displej):** u výzvy `VLOZ LAHVICKU` napsat
+  `25` (nebo `10`) + Enter, klávesy 10 ml / „20 ml" = 10 / 25 ml; výchozí 10.
+  Pro 25 ml je `residual` po 1. vytlačení 16 %.
+ skok C1, hladina pod
   horním prstencem na startu a porucha FDC1004 → motory stojí, pacient
   izolován, lahvička odtlakována, `ST_ERROR` s výzvou; **Enter = pokračovat**:
   znovu vyrovnání → nasátí → klid s kontrolou → tlačení. Při opakování
@@ -618,9 +638,9 @@ enum State {
                          // nezadává – na řízení nemá vliv, náplň 6–20 ml)
     ST_CALIBRATING,      // kalibrace senzoru = suché hodnoty v PRÁZDNÉ studně
 
-    // Fáze 1 – jednorázová, sjednocená pro 10 ml i 20 ml
-    ST_P1_PUSH_AIR,      // tlačení vzduchu do lahvičky, dokud FDC1004 nehlásí
-                         // kritickou hladinu (3 ml)
+    // Fáze 1 – jednorázová, sjednocená pro 10 ml i 25 ml
+    ST_P1_PUSH_AIR,      // 1a: tlačení do předstopu (L3/L1 <= 0,80), pak
+                         // 1b: od plné stříkačky do kritické hladiny (4 ml)
     ST_P1_EQUALIZE,      // vyrovnání tlaku přes filtr (nutné doplnění vzduchu)
     ST_P1_FILL_AIR,      // nasátí dalšího vzduchu do stříkačky z atmosféry
     ST_P1_ADD_SALINE,    // přidání 3 ml fyziologického roztoku

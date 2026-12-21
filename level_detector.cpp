@@ -13,6 +13,8 @@ void LevelDetector::reset() {
     qAtMax_ = w1_ = w3_ = 0.0f;
     fitMask_ = 0;
     done_ = false;
+    preStop_ = false;
+    resumeBin_ = false;
 }
 
 // Přerušení toku (pacient zavřen): rozpracovaný koš a porovnání pro skok
@@ -22,6 +24,7 @@ void LevelDetector::flowBreak() {
     accC1_ = accC3_ = 0.0f;
     accN_ = 0;
     prevBinC1_ = prev2BinC1_ = -1.0f;
+    resumeBin_ = (binCount_ > 0);        // jen skutečné přerušení, ne start
 }
 
 LevelResult LevelDetector::feed(float c1, float c3) {
@@ -52,6 +55,16 @@ LevelResult LevelDetector::feed(float c1, float c3) {
 // pojistku falešně spustil (zařízení 25. 11.: C1 2,40 -> >= 3,27 -> 2,78 pF).
 // Start pod horním prstencem odmítne kontrola C3/C1 a hlídá podíl.
 LevelResult LevelDetector::bin(float c1, float c3) {
+    // Po doplnění vzduchu: hladina mohla cíle dosáhnout během uzavření -
+    // okno by stop opozdilo o několik košů. Kontroluje se jen první koš.
+    if (resumeBin_) {
+        resumeBin_ = false;
+        if (c1 > 0.0f && c3 <= LVL_RESUME_BIN_Q_MAX * c1) {
+            w1_ = c1;
+            w3_ = c3;
+            return LVL_STOP_RESUME;
+        }
+    }
     float ref = (prevBinC1_ > prev2BinC1_) ? prevBinC1_ : prev2BinC1_;
     if (armed_ && prev2BinC1_ > 0.0f && c1 < (1.0f - LVL_STEP_DROP) * ref) {
         w1_ = c1;
@@ -102,6 +115,9 @@ LevelResult LevelDetector::window() {
     // Podíl na maximu nezávisí - hlídá se od začátku tlačení (test 11/12).
     if (w3_ <= LVL_STOP_Q_MAX * w1_) {
         return LVL_STOP_RATIO;
+    }
+    if (preStop_ && w1_ >= LVL_PRE_L1_MIN && w3_ <= LVL_PRE_Q_MAX * w1_) {
+        return LVL_PRE_STOP;
     }
     if (!armed_) {
         return LVL_NONE;

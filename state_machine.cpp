@@ -284,7 +284,7 @@ void PumpController::announceState(State prev) {
         stepWait_ = true;
         ser_.flush();
         Serial.print(F(">>> "));
-        Serial.print(iter_ == 0 ? F("[Faze 1] ") : iter_ > ITER_COUNT ? F("[Zaverecne vytlaceni] ") : F("[Iterace] "));
+        Serial.print(iter_ == 0 ? (preDone_ ? F("[Faze 1b] ") : F("[Faze 1a] ")) : iter_ > ITER_COUNT ? F("[Zaverecne vytlaceni] ") : F("[Iterace] "));
         Serial.print(F("Dalsi krok: "));
         Serial.print((const __FlashStringHelper *)desc);
         Serial.println(F(". Enter = pokracovat"));
@@ -297,7 +297,7 @@ void PumpController::announceState(State prev) {
 
 void PumpController::sayPrefix() {
     if (iter_ == 0) {
-        Serial.print(F("# [Faze 1] "));
+        Serial.print(preDone_ ? F("# [Faze 1b] ") : F("# [Faze 1a] "));
     } else if (iter_ > ITER_COUNT) {
         Serial.print(F("# [Zaverecne vytlaceni] "));
     } else {
@@ -368,6 +368,12 @@ void PumpController::enableSteppers() {
 // Platí jen pro dokončení procesu nebo STOP/ALARM/ERROR (viz volání).
 void PumpController::disableSteppers() {
     digitalWrite(PIN_STEPPER_EN, STEPPER_DISABLED_LEVEL);
+}
+
+// Náplň lahvičky - ovlivní jen zobrazení residual, ne řízení.
+void PumpController::setVial(float ml) {
+    vialMl_ = ml;
+    dispDirty_ = true;
 }
 
 bool PumpController::valvesSettled() const {
@@ -525,6 +531,8 @@ void PumpController::onLevelResult(LevelResult r) {
     }
     sayPrefix();
     switch (r) {
+        case LVL_PRE_STOP:      Serial.print(F("PREDVYTLACENI hotovo")); break;
+        case LVL_STOP_RESUME:   Serial.print(F("KRITICKA HLADINA (po doplneni)")); break;
         case LVL_STOP_RATIO:    Serial.print(F("KRITICKA HLADINA (podil)")); break;
         case LVL_STOP_TEMPLATE: Serial.print(F("KRITICKA HLADINA (sablona)")); break;
         case LVL_STOP_PEAK:     Serial.print(F("KRITICKA HLADINA (vrchol)")); break;
@@ -544,9 +552,16 @@ void PumpController::onLevelResult(LevelResult r) {
         enterError(false);
         return;
     }
+    phase_ = PP_STOPPED;
+    if (r == LVL_PRE_STOP) {
+        // Fáze 1a hotova: odtlakovat, vyrovnat, nasát plnou stříkačku
+        // a dotlačit (Fáze 1b) - doplnění vzduchu nepadne těsně před práh.
+        preDone_ = true;
+        preVent_ = true;
+        return;
+    }
     logEvent(LOG_CRITICAL_LEVEL);
     pushesDone_++;                       // jen pro zobrazení residual
-    phase_ = PP_STOPPED;
     dispDirty_ = true;
 }
 
@@ -572,6 +587,7 @@ void PumpController::enterError(bool sensor) {
     }
     lvlFeed_ = false;
     pushResume_ = false;
+    preVent_ = false;                    // po předstopu: pokračuje se Fází 1b
     safeValves();
     State s = (state_ == ST_PAUSED) ? savedState_ : state_;
     if (s == ST_CALIBRATING) {
@@ -718,8 +734,24 @@ void PumpController::handleCalibrating() {
             Serial.println(F(" pF"));
             phase_ = 2;
         }
-    } else if (confirmed(F("VLOZ LAHVICKU s jehlami do studny."))) {
-        changeState(ST_P1_PUSH_AIR);
+    } else {
+        if (inputPressed(KEY_10ML)) {
+            setVial(DISP_VIAL_ML);
+        } else if (inputPressed(KEY_20ML)) {
+            setVial(DISP_VIAL_ML_LARGE);
+        }
+        if (confirmed(F("VLOZ LAHVICKU s jehlami do studny. Napln: 10 / 25 + Enter (Enter = beze zmeny)."))) {
+            int16_t n = ser_.takeNumber();
+            if (n == (int16_t)DISP_VIAL_ML_LARGE) {
+                setVial(DISP_VIAL_ML_LARGE);
+            } else if (n == (int16_t)DISP_VIAL_ML) {
+                setVial(DISP_VIAL_ML);
+            }
+            Serial.print(F("# Napln lahvicky "));
+            Serial.print(vialMl_, 0);
+            Serial.println(F(" ml (jen displej)"));
+            changeState(ST_P1_PUSH_AIR);
+        }
     }
 }
 
@@ -784,6 +816,7 @@ void PumpController::handlePushAir(bool phase1) {
                 // Detektor běží od povelu k otevření (jako ve sketchi) -
                 // přebytek předtlaku teče k pacientovi hned.
                 lvl_.reset();
+                lvl_.setPreStop(phase1 && !preDone_);
                 fitLogged_ = 0;
                 refills_ = 0;
                 logEvent(LOG_VALVE_PATIENT_MOVE);
@@ -822,7 +855,8 @@ void PumpController::handlePushAir(bool phase1) {
             if (airSyr_.idle()) {        // stříkačka prázdná – doplnit
                 finishAirMove(true);
                 refills_++;
-                if (refills_ > MAX_AIR_REFILLS) {
+                uint8_t maxRefills = (phase1 && !preDone_) ? MAX_AIR_REFILLS_P1A : MAX_AIR_REFILLS;
+                if (refills_ > maxRefills) {
                     // Motory zůstávají ENABLED (drží polohu) - DISABLE je
                     // vyhrazeno jen pro ST_COMPLETE a ST_EMERGENCY_STOP.
                     safeValves();
@@ -836,7 +870,7 @@ void PumpController::handlePushAir(bool phase1) {
                     lvl_.flowBreak();
                     sayPrefix();
                     Serial.print(F("Strikacka prazdna - pacient UZAVREN, doplneni "));
-                    Serial.print(refills_); Serial.print('/'); Serial.print(MAX_AIR_REFILLS);
+                    Serial.print(refills_); Serial.print('/'); Serial.print(maxRefills);
                     Serial.println(F(" (lahvicka pod tlakem)"));
                     logEvent(LOG_VALVE_PATIENT_MOVE);
                     patientValve_.moveTo(angles_.patientIsolate);
@@ -865,7 +899,7 @@ void PumpController::handlePushAir(bool phase1) {
             break;
         case PP_VENT:
             if (airValve_.settled()) {
-                phase_ = LEVEL_MEASURE_PAUSE ? PP_MEASURE : PP_AFTER_VENT;
+                phase_ = (LEVEL_MEASURE_PAUSE && !preVent_) ? PP_MEASURE : PP_AFTER_VENT;
             }
             break;
         case PP_MEASURE:                 // pacient izolován, lahvička odtlakována
@@ -875,7 +909,13 @@ void PumpController::handlePushAir(bool phase1) {
             break;
         case PP_AFTER_VENT:
             {
-                if (!phase1 && iter_ > ITER_COUNT) {
+                if (preVent_) {
+                    // Fáze 1b od vyrovnání - start jako po přerušení (hladina
+                    // je už pod plató, kontrola L3/L1 >= 0,60 neplatí)
+                    preVent_ = false;
+                    retryPush_ = true;
+                    changeState(ST_P1_EQUALIZE);
+                } else if (!phase1 && iter_ > ITER_COUNT) {
                     // Závěrečné vytlačení: po POSLEDNÍM doplnění roztoku se
                     // ještě jednou projde EQUALIZE -> FILL_AIR -> PUSH_AIR a
                     // tento objem se vytlačí pacientovi. Další roztok už se
@@ -1083,7 +1123,7 @@ void PumpController::refreshDisplay() {
 
     float residual = 100.0f;             // před prvním vytlačením
     if (pushesDone_ > 0) {
-        residual = 100.0f * DISP_RESIDUAL_ML / DISP_VIAL_ML;
+        residual = 100.0f * DISP_RESIDUAL_ML / vialMl_;
         for (uint8_t i = 1; i < pushesDone_; i++) {
             residual *= DISP_DILUTION;
         }

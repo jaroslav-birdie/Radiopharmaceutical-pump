@@ -60,6 +60,7 @@ private:
     void enableSteppers();               // povolit oba drivery (nENBL LOW) – při START
     void disableSteppers();              // fyzicky odpojit oba drivery (nENBL HIGH)
     bool valvesSettled() const;
+    void setVial(float ml);
     void handleGlobalKeys();
     void pauseSystem();
     void resumeSystem();
@@ -129,6 +130,9 @@ private:
     State    errResume_ = ST_ERROR;      // kam pokračovat po chybě (ST_ERROR = nelze)
     bool     errSensor_ = false;         // chyba senzoru - před pokračováním reinicializace
     bool     retryPush_ = false;         // tlačení znovu po chybě - mírnější kontrola startu
+    bool     preDone_ = false;           // Fáze 1a (předvytlačení) hotova -> Fáze 1b
+    bool     preVent_ = false;           // odtlakování po předstopu (pak vyrovnání, ne roztok)
+    float    vialMl_ = DISP_VIAL_ML;     // náplň lahvičky (jen displej)
     uint8_t  fitLogged_ = 0;             // už zapsané příznaky kontroly shody
     float    restSumC1_ = 0.0f;          // klid před tlačením
     float    restSumC3_ = 0.0f;

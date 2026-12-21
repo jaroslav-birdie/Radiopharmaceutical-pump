@@ -50,6 +50,7 @@ void SerialInput::handleLine() {
         status_ = true;
     } else {
         confirm_ = true;                 // Enter nebo jakýkoli text
+        number_ = (len_ > 0 && c >= '0' && c <= '9') ? (int16_t)atoi(line_) : -1;
         if (len_ > 0) {                  // text (např. změřená výška) do logu
             Serial.print(F("# obsluha: "));
             Serial.println(line_);
@@ -83,6 +84,13 @@ bool SerialInput::takeStatus() {
     return s;
 }
 
+int16_t SerialInput::takeNumber() {
+    int16_t n = number_;
+    number_ = -1;
+    return n;
+}
+
 void SerialInput::flush() {
     confirm_ = false;
+    number_ = -1;
 }

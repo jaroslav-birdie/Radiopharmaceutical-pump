@@ -19,6 +19,9 @@
 //   skok     koš C1 o LVL_STEP_DROP pod větším ze 2 předchozích = porucha
 //            (jen po aktivaci - před ní ho spouští otevření ventilu)
 // Aktivace: C3 (okno) <= LVL_ARM_FRAC x vlastní maximum.
+// Navíc:
+//   po doplnění  první koš po flowBreak() s C3/C1 <= LVL_RESUME_BIN_Q_MAX
+//   předstop     (jen setPreStop) okno C3/C1 <= LVL_PRE_Q_MAX a C1 >= LVL_PRE_L1_MIN
 
 
 enum LevelResult : uint8_t {
@@ -26,7 +29,9 @@ enum LevelResult : uint8_t {
     LVL_STOP_RATIO,          // podíl C3/C1
     LVL_STOP_TEMPLATE,       // šablona C3 / max C3
     LVL_STOP_PEAK,           // záloha: vrchol C1 - C3
-    LVL_FAULT_STEP           // skok C1 - poslední záchrana, porucha
+    LVL_FAULT_STEP,          // skok C1 - poslední záchrana, porucha
+    LVL_STOP_RESUME,         // první koš po doplnění vzduchu už pod cílem
+    LVL_PRE_STOP             // Fáze 1a: předvytlačení hotovo (ne kritická hladina)
 };
 
 // Bity kontroly shody se šablonou (jen informace, nezastavují)
@@ -39,6 +44,7 @@ public:
     void reset();                        // nové tlačení (Fáze 1 / iterace)
     void flowBreak();                    // pacient zavřen - přerušení toku
     LevelResult feed(float c1, float c3);   // vzorek s otevřeným pacientem
+    void setPreStop(bool on) { preStop_ = on; }   // Fáze 1a (po reset())
 
     uint8_t fitFlags() const { return fitMask_ & (LVL_FIT_C1_EARLY | LVL_FIT_NO_RISE | LVL_FIT_MAX_OFF); }
     bool  armed() const { return armed_; }
@@ -64,4 +70,6 @@ private:
     float    w1_ = 0.0f, w3_ = 0.0f;
     uint8_t  fitMask_ = 0;               // bit 0x04 = kontrola nárůstu provedena
     bool     done_ = false;              // výsledek už vydán
+    bool     preStop_ = false;           // Fáze 1a: hlídat předstop
+    bool     resumeBin_ = false;         // příští koš je první po doplnění
 };

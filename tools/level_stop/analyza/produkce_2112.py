@@ -79,7 +79,7 @@ def find(pattern, start):
 
 
 cyc_seg = []   # na cyklus: seznam (nazev, t0, t1)
-idx = find(r"\[Faze 1\] ===== TLACENI", 0)
+idx = find(r"\[Faze 1a?\] ===== TLACENI", 0)
 cycle_starts = [idx]
 while True:
     j = find(r"===== VYROVNANI tlaku", cycle_starts[-1] + 1)
@@ -97,7 +97,7 @@ SEG_PAT = [  # (nazev, regex zacatku)
     ("tlačení k pacientovi", r"Pacient OTEVREN, detekce"),
     ("odtlakování", r"KRITICKA HLADINA"),
     ("měření obsluhou", r">>> ZMER vysku"),
-    ("roztok 4,25 ml", r">>> \[Faze 1\] Dalsi krok: PRIDANI|===== PRIDANI fyziolog"),
+    ("roztok 4,25 ml", r">>> \[Faze 1[ab]?\] Dalsi krok: PRIDANI|===== PRIDANI fyziolog"),
     ("ustálení 5 s", r"Ustaleni po pridani"),
     ("plnění stříkačky", r"Naplneni strikacky"),
 ]

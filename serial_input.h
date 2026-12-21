@@ -19,6 +19,7 @@ public:
     bool takeConfirm();                  // Enter (potvrzení výzvy)
     bool takeStepToggle();               // 'k'
     bool takeStatus();                   // '?'
+    int16_t takeNumber();                // číslo z posledního potvrzeného řádku, jinak -1
     void flush();                        // zahodit nevyřízené potvrzení a zadání
 
 private:
@@ -31,4 +32,5 @@ private:
     bool    stepToggle_ = false;
     bool    status_ = false;
     bool    lineHadCmd_ = false;         // na řádku byl 'p'/'x'
+    int16_t number_ = -1;                // číslo zadané s potvrzením (např. náplň 25)
 };
