@@ -161,6 +161,9 @@
 
 // Kontrola před každým tlačením (lahvička uzavřená, pacient izolován)
 #define LVL_START_Q_MIN      0.60f      // L3/L1 >= 0,60 na startu (data 0,70-1,07, v mezeře ~0,5)
+#define LVL_START_Q_MAX      1.00f      // L3/L1 <= 1,00 na startu, jinak prstence prohozené
+                                        // (mapa CH_*): správně 0,86-0,92 (testy 14-17),
+                                        // prohozené 1,09 (plná) / 1,9-2,2 (iterace), 21. 12.
 #define LVL_VIAL_MIN_PF      0.25f      // L1 i L3 >= 0,25 pF (prázdná lahvička +0,05)
 #define LVL_REST_MS          2000UL     // klid pro kontrolu před tlačením (rezervy prahů >> šum průměru)
 #define LVL_RESUME_SETTLE_MS 1500UL     // po znovuotevření pacienta (doplnění) bez vzorků - jako

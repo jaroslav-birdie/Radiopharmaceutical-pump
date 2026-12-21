@@ -349,6 +349,14 @@ dosedací plochy dna (= vnější dno lahvičky):
   5 cyklů podílem na stejném vzorku jako sketch; testy 14–16 (r ≥ 0,45)
   žádné dřívější zastavení, šablona 0,40 nikde nepředběhla podíl.
   Neověřeno na zařízení: produkční běh s měřicí pauzou, start ≈ 7 ml.
+  **Produkční běh 21. 12. 12:44 zastavil vždy ≈ 5,4 mm:** kanály prohozené
+  (start L3/L1 1,09 / iterace 1,9–2,2, při stopu L1 0,6 / L3 2,5 pF, vždy
+  záloha „vrchol“, „C1 klesá předčasně“) – nejspíš nahrán firmware před
+  převodem (stará mapa). **Pojistky:** výpis mapy a prahů po startu
+  (`# Detekce: spodni prstenec C1=CIN1 …`), start odmítnut při
+  `L3/L1 > LVL_START_Q_MAX 1,00` (`Prstence prohozene?`, ST_ERROR),
+  zvýrazněné varování „C1 klesá předčasně“. Správná mapa: start 0,86–0,92.
+  Neověřeno: 20ml lahvička s plně kruhovými prstenci (start pod 1,0?).
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,

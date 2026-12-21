@@ -57,6 +57,20 @@ static void sayVal(const __FlashStringHelper *label, float v, uint8_t digits) {
     Serial.print(v, digits);
 }
 
+// Na začátek logu mapu kanálů a prahy detekce - z každého logu je vidět,
+// s jakým firmwarem běh jel (21. 12.: v zařízení starý firmware s prohozenou mapou).
+static void printDetectConfig() {
+    Serial.print(F("# Detekce: spodni prstenec C1=CIN"));
+    Serial.print(CH_LOWER_CIN);
+    Serial.print(F(", horni C3=CIN"));
+    Serial.print(CH_UPPER_CIN);
+    sayVal(F(" | stop L3/L1<="), LVL_STOP_Q_MAX, 2);
+    sayVal(F(" sablona L3/max<="), LVL_STOP_C3_FRAC, 2);
+    sayVal(F(" start L3/L1 "), LVL_START_Q_MIN, 2);
+    sayVal(F("-"), LVL_START_Q_MAX, 2);
+    Serial.println();
+}
+
 // Pod-kroky ST_P1_PUSH_AIR / ST_ITER_PUSH_AIR (phase_).
 enum PushPhase : uint8_t {
     PP_AIR_VALVE = 0,    // vzduchový ventil S<->V (lahvička uzavřena, pacient izolován)
@@ -87,6 +101,7 @@ void PumpController::begin() {
     Serial.begin(BAUD_RATE);
     logInit();
     logEvent(LOG_BOOT);
+    printDetectConfig();
     Wire.begin();
     // 100 kHz (standardní režim) - spolehlivější než 400 kHz na nepájeném
     // propojení (drátové propojky, prototyp). Až bude I2C sběrnice
@@ -471,7 +486,9 @@ void PumpController::serviceLevel() {
         logEvent(LOG_FIT_WARN);          // jen informace, nezastavuje
         sayPrefix();
         Serial.print(F("Mimo sablonu (info):"));
-        if (fit & LVL_FIT_C1_EARLY) Serial.print(F(" C1 klesa predcasne"));
+        if (fit & LVL_FIT_C1_EARLY) {
+            Serial.print(F(" !!! C1 klesa predcasne - prstence prohozene? (mapa CH_*)"));
+        }
         if (fit & LVL_FIT_NO_RISE)  Serial.print(F(" C1-C3 neroste"));
         if (fit & LVL_FIT_MAX_OFF)  Serial.print(F(" max mimo plato"));
         Serial.println();
@@ -568,6 +585,18 @@ void PumpController::restStartCheck() {
     if (!vial) {
         logEvent(LOG_VIAL_MISSING);
         phase_ = PP_VIAL_WAIT;           // obsluha vloží lahvičku, pak znovu klid
+        return;
+    }
+    if (l3 > LVL_START_Q_MAX * l1) {
+        // Horní prstenec vidí víc kapaliny než spodní - fyzikálně jen
+        // s prohozenou mapou kanálů (produkce 21. 12.: zastavení až u 5,4 mm).
+        sayPrefix();
+        Serial.print(F("L3/L1 > "));
+        Serial.print(LVL_START_Q_MAX, 2);
+        Serial.println(F(" - prstence PROHOZENE? (CH_LOWER/UPPER_CIN, dotykovy test) - STOP"));
+        safeValves();
+        logEvent(LOG_MAP_SWAPPED);
+        changeState(ST_ERROR);
         return;
     }
     if (l3 < LVL_START_Q_MIN * l1) {
