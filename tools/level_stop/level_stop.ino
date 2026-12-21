@@ -1,14 +1,15 @@
 // ============================================================
-//  TEST 15 – OPAKOVATELNOST PRAHU PODILU r = 0,57 (18. 12.)
+//  TEST 16 – RYCHLA SERIE, VYSKA + ZBYTEK OBJEMU (21. 12.)
 //  (studna 3/3/3 mm, prstence na cely obvod, spodni CIN1, horni CIN3)
 //
-//  Test 14 (rozmitnuti r 0,75..0,20): vyska po zastaveni roste s r
-//  plynule, h ~ 3,77 + 8,57 r mm (+-0,14 mm), zadne koleno. Cil 8,7 mm
-//  -> r = 0,57. Test 15 overi opakovatelnost s pevnym prahem:
-//    cykly 1-5  lahvicka 10 ml (plna)
-//    cykly 6-8  lahvicka  7 ml (start tlaceni v iteraci: zbytek ~4,2 ml
-//               + 4,25 ml roztoku)
-//  Ocekavano 8,7 +- 0,3 mm u obou naplni. Inkoust se netestuje.
+//  Test 15 (r = 0,57): 9,14 +- 0,14 mm, obsluha ale namerila zbytek
+//  ~5,5 ml (tabulka vysek dava 4,4 ml) -> cil o 1,5 ml niz. Test 16:
+//  5 cyklu po 10 ml, prah q<r> podle mereni obsluhy (vychozi 0,57),
+//  po zastaveni se zapisuje vyska I zbytek objemu.
+//  Pauzy zkracene jako v produkci: klid pred tlacenim 2 s, predtlak 3 ml
+//  4x rychleji a hned otevreni pacienta, tlaceni po dojezdu ventilu (1 s),
+//  po zastaveni hned odvzdusneni, klid 3 s, nasati 4x rychleji.
+//  Tlaceni k pacientovi beze zmeny 1 ml / 5 s (detekce je na to naladena).
 //
 //  Vse nad PRISPEVKEM KAPALINY L = C - sucha hodnota (prazdna studna).
 //  Detekce jen s otevrenym pacientem ('p', 'w'), kose 12 vzorku, okno 8.
@@ -109,16 +110,18 @@ static_assert(((1 << CH_LOWER_CIN) | (1 << CH_VERT_CIN) | (1 << CH_UPPER_CIN)) =
 #define AIR_SYR_ML_PER_MM  0.2f
 #define AIR_STEPS_PER_ML   (STEPS_PER_MM / AIR_SYR_ML_PER_MM)                   // 2000
 #define AIR_SYR_MAX_ML     10.0f
-#define AIR_FILL_SPEED_FACTOR  2
+#define AIR_FILL_SPEED_FACTOR  4    // nasati z atmosfery (jako produkce)
+#define PRECOMP_SPEED_FACTOR   4    // predtlak do uzavrene lahvicky (jako produkce)
 
 // ---------- casovani ----------
-#define KLID_PRE_MS      5000UL   // klid pred rozjezdem (referencni bod)
-#define KLID_POST_MS    15000UL   // klid po zastaveni, pacient uzavren, jeste pod tlakem
-#define KLID_REST_MS    30000UL   // klid po odvzdusneni - mereni polohy zastaveni
-#define VALVE_SETTLE_MS  1500UL   // po prejezdu ventilu, nez se pokracuje
+// Test 16: pauzy zkracene na minimum (jako produkce 25. 11.)
+#define KLID_PRE_MS      2000UL   // klid pred tlacenim = kontrola startu (produkce LVL_REST_MS)
+#define KLID_POST_MS        0UL   // klid pod tlakem po zastaveni - zrusen, hned odvzdusneni
+#define KLID_REST_MS     3000UL   // klid po odvzdusneni (vysku meri obsluha vyjmutim)
+#define VALVE_SETTLE_MS     0UL   // navic po prejezdu ventilu (servo samo ceka 1 s)
 #define JOG_ML             0.5f
-#define KLID_PRECOMP_MS  3000UL   // klid po predtlakovani, pacient jeste uzavren
-#define KLID_OPEN_MS     5000UL   // klid po otevreni pacienta, pred tlacenim
+#define KLID_PRECOMP_MS     0UL   // po predtlaku hned otevreni pacienta (jako produkce)
+#define KLID_OPEN_MS     1000UL   // dojezd pacientskeho ventilu, pak hned tlaceni
 
 // ---------- predtlakovani (konzervativni odhad, NEMERENO) ----------
 // V hadicce k pacientovi muze byt po uzavreni pacientskeho ventilu
@@ -167,7 +170,7 @@ static_assert(((1 << CH_LOWER_CIN) | (1 << CH_VERT_CIN) | (1 << CH_UPPER_CIN)) =
 
 // ---------- parametry behu (menitelne pres Serial) ----------
 static const uint16_t samplePeriodMs = 50;   // 20 vzorku/s (DET_MED_N je na to naladen)
-static uint8_t  cycleCount     = 8;     // test 15: 5x 10 ml + 3x 7 ml
+static uint8_t  cycleCount     = 5;     // test 16: 5x 10 ml
 static uint8_t  flowSecPerMl   = 5;     // rychlost tlaceni
 static float    precompManualMl = 3.0f;  // predtlak 3 ml jako produkce (r = vypocet)
 static float    tplFixed       = 0.57f; // >0 = pevny prah podilu (q<r>), 0 = tabulka (test 14)
@@ -181,7 +184,7 @@ static float    curTpl         = 0.45f; // prah podilu L3/L1 v tomto cyklu
 static const float TPL_TABLE[9] = { 0.75f, 0.68f, 0.62f, 0.56f, 0.50f,
                                      0.45f, 0.38f, 0.30f, 0.20f };
 #define TPL_TABLE_N   (sizeof(TPL_TABLE) / sizeof(TPL_TABLE[0]))
-#define TEST15_FULL_CYCLES 5   // cykly 1..5 = 10 ml, dalsi = 7 ml
+#define TEST15_FULL_CYCLES 5   // cykly 1..5 = 10 ml, dalsi = 7 ml (c<n> > 5)
 static float    profileAirMl   = 0.0f;  // >0 = PROFIL: vytlacit tolik vzduchu, detekce
                                         // jen zapisuje (stin); 0 = zastaveni detekci (v<ml>)
 
@@ -476,7 +479,7 @@ static bool moveAir(float ml, bool push, char phase, uint8_t speedFactor) {
     }
 
     uint32_t interval = pushIntervalUs();
-    if (!push) interval /= speedFactor;
+    interval /= speedFactor;            // tlaceni k pacientovi vzdy s faktorem 1
 
     airDir(push);
     int32_t done = 0;
@@ -546,7 +549,7 @@ static float precompMl() {
 static bool precompress(float ml) {
     Serial.print(F("# predtlakovani ")); Serial.print(ml, 2);
     Serial.println(F(" ml (pacient uzavren)"));
-    if (!moveAir(ml, true, 'r', 1)) return false;
+    if (!moveAir(ml, true, 'r', PRECOMP_SPEED_FACTOR)) return false;
     return sampleFor(KLID_PRECOMP_MS, 'r');
 }
 
@@ -920,7 +923,7 @@ static bool runCycle(uint8_t n) {
     Serial.print(F("# cyklus ")); Serial.print(n);
     Serial.println(F(" hotov"));
 
-    if (!profile && !waitConfirm(F("ZMERIT vysku hladiny od vnejsiho dna [mm], poslat cislo"))) return false;
+    if (!profile && !waitConfirm(F("ZMERIT vysku [mm] a zbytek [ml], poslat napr. 8.5 4.2"))) return false;
     if (step) {
         Serial.println(F("# serie ukoncena skokem C1"));
         return false;
@@ -1023,7 +1026,7 @@ static void printInfo() {
         Serial.print(F("# REZIM: PROFIL, vzduch na cyklus ")); Serial.print(profileAirMl, 1);
         Serial.println(F(" ml, detekce jen zapisuje (STIN)"));
     } else {
-        Serial.print(F("# REZIM test 15: L = C - sucha, podil L3/L1 r="));
+        Serial.print(F("# REZIM test 16: L = C - sucha, podil L3/L1 r="));
         if (tplFixed > 0.0f) Serial.print(tplFixed, 2); else printTplTable();
         Serial.println(F(", sablona jen zapis"));
     }
@@ -1048,7 +1051,7 @@ static void printInfo() {
 
 // Napoveda: postup testu 15 krok za krokem, pak prehled prikazu.
 static void printHelp() {
-    Serial.println(F("# =============== POSTUP TESTU 15 ==============="));
+    Serial.println(F("# =============== POSTUP TESTU 16 ==============="));
     Serial.println(F("# 1) PRIPRAVA: vzduch. strikacka PLNA, ventily+strikacka"));
     Serial.println(F("#    osazene, hadicka naplnena, studna PRAZDNA, log bezi"));
     Serial.println(F("# 2) MAPA: 'm', prst na spodni / horni prstenec"));
@@ -1057,11 +1060,10 @@ static void printHelp() {
     Serial.println(F("#    v minulosti mezi behy menila. Jinak 'n<s><v><h>'"));
     Serial.println(F("#    (vychozi n123) a znovu 'm'."));
     Serial.println(F("# 3) 't' = vzduchova strikacka je plna, 'i' kontrola"));
-    Serial.println(F("# 4) 'g': suche hodnoty (prazdna studna), 8 cyklu,"));
-    Serial.println(F("#    pevny prah r = 0.57: cykly 1-5 lahvicka 10 ml,"));
-    Serial.println(F("#    cykly 6-8 lahvicka 7 ml (q0 = tabulka testu 14)"));
-    Serial.println(F("# 5) po zastaveni a 30 s klidu ZMERIT vysku hladiny"));
-    Serial.println(F("# 6) hladina < 7 mm -> dalsi cykly nespoustet ('x')"));
+    Serial.println(F("# 4) 'q<r>' prah podilu (vychozi 0.57), 'g': suche"));
+    Serial.println(F("#    hodnoty (prazdna studna), 5 cyklu po 10 ml"));
+    Serial.println(F("# 5) po zastaveni ZMERIT vysku i zbytek objemu"));
+    Serial.println(F("# 6) hladina < 6 mm -> dalsi cykly nespoustet ('x')"));
     Serial.println(F("# 7) log poslat jako soubor"));
     Serial.println(F("# ------------------- prikazy -------------------"));
     Serial.println(F("# h napoveda  i info  f kontrola FDC  a CAPDAC  x STOP"));
