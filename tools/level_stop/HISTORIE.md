@@ -326,8 +326,17 @@ dosedací plochy dna (= vnější dno lahvičky):
   14 min 02 s od vložení lahvičky. **Potom zpomaleno nasávání a předtlak na
   rychlost tlačení** (`AIR_FILL_SPEED_FACTOR 1`, `PRECOMP_SPEED_FACTOR 1`,
   odhad +8,5 min) a indikátor na OLED **4×4 px** (y 60–63).
+- **Běh 10 ml 21. 12. 16:18, pomalé nasávání a předtlak**
+  (`tools/level_stop/ANALYZA_PRODUKCE_2112_POMALU.md`, povinná volba náplně,
+  automatický, výšky neměřeny): 13× stop podílem **0,361 ± 0,006**, přehrání
+  na stejném vzorku, **žádné doplnění vzduchu** (Fáze 1a předstop po předtlaku
+  + 4,4 ml, Fáze 1b předtlak + 3,3 ml). Spotřeba a doba tlačení v iteracích
+  stejná jako se 4× rychlým předtlakem → zpomalení detekci neovlivnilo.
+  **20 min 16 s** od vložení lahvičky (odhad 20 min). Potom tlakový modul
+  HX710B na D11/D12 (jen měření), klávesy 10/20 ml na děliči A2.
 - **Volba náplně lahvičky (jen displej):** u výzvy `VLOZ LAHVICKU` napsat
-  `25` (nebo `10`) + Enter, klávesy 10 ml / „20 ml" = 10 / 25 ml; výchozí 10.
+  `25` (nebo `10`) + Enter, klávesy 10 ml / „20 ml" = 10 / 25 ml; od 21. 12.
+  povinná (bez volby se výzva opakuje).
   Pro 25 ml je `residual` po 1. vytlačení 16 %.
 - **Chyby za běhu jsou obnovitelné (21. 12.):** skok C1, hladina pod
   horním prstencem na startu a porucha FDC1004 → motory stojí, pacient

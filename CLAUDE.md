@@ -195,8 +195,9 @@ indikátor (~1 ms) jen do mezery ≥ 1 ms před dalším krokem motoru.
 `STEP_MODE_DEFAULT 0`, `LEVEL_MEASURE_PAUSE 0`, `SAMPLE_LOG 1`, `DEBUG 1`.
 Po vložení lahvičky proces běží sám až do `HOTOVO`; Enter jen u přípravy,
 kalibrace (prázdná studna), vložení lahvičky (+ náplň) a při chybě.
-Doba od vložení lahvičky ≈ 12 min (10 ml) / 14 min (25 ml) se zrychleným
-nasáváním; po zpomalení nasávání a předtlaku odhad +8,5 min.
+Doba od vložení lahvičky s nasáváním a předtlakem rychlostí tlačení:
+**20 min 16 s** (10 ml, běh 16:18, bez doplnění vzduchu), 25 ml odhad
+≈ 22,5 min (se 4× rychlým nasáváním bylo 12 / 14 min).
 
 ### Samolepka lahvičky
 

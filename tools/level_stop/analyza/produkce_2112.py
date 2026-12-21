@@ -437,7 +437,7 @@ def f1_bins(path):
     txt = open(path, encoding="utf-8", errors="replace").read()
     d = [float(x) for x in re.search(r"suche hodnoty: C1=([\d.]+) C3=([\d.]+)", txt).groups()]
     pw = [(int(m[1]), float(m[2]) - d[0], float(m[3]) - d[1]) for m in
-          re.finditer(r"-> 1;(\d+);[pw];[\d.]+;([\d.]+);0;([\d.]+)", txt)]
+          re.finditer(r"-> 1;(\d+);[pw];[\d.]+;([\d.]+);[^;]*;([\d.]+)", txt)]
     nb = len(pw) // BIN
     o = len(pw) - nb * BIN
     t = np.array([pw[o + i * BIN + BIN - 1][0] for i in range(nb)]) / 1000.0
