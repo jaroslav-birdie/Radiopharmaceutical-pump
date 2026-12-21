@@ -378,6 +378,13 @@ dosedací plochy dna (= vnější dno lahvičky):
   8,0 / 8,1 / 8,4 / 8,0 / 8,0 / 8,0 mm. V iteraci 6 dotyk zvedl šum C1
   na ±1 pF → „skok C1“ při L3/L1 = 0,50 (hladina ještě nad cílem) =
   **falešná porucha od dotyku**, bezpečný směr (pacient izolován).
+- **Kompletní produkční běh 21. 12. 14:02** (`tools/level_stop/ANALYZA_PRODUKCE_2112.md`):
+  Fáze 1 + 11 iterací + závěrečné vytlačení bez zásahu, 13× zastavení
+  podílem, **7,98 ± 0,09 mm (3,98 ± 0,06 ml)**, šablona 0,40 s rezervou
+  (L3/max 0,46–0,48). Absolutní L kolísá ve dvou úrovních ±10 %, podíl ne;
+  šum od I6 3–10× vyšší, bez vlivu. Strojní čas 12,5 min (iterace ≈ 54 s,
+  z toho tlačení 23 s), s měřením obsluhou 17,8 min. Skutečné ředění
+  ≈ 0,485/iteraci → `residual` na displeji (×0,5) je konzervativní.
 - **Chyby za běhu jsou obnovitelné (21. 12.):** skok C1, hladina pod
   horním prstencem na startu a porucha FDC1004 → motory stojí, pacient
   izolován, lahvička odtlakována, `ST_ERROR` s výzvou; **Enter = pokračovat**:
