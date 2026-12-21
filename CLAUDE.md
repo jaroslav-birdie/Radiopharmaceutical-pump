@@ -238,6 +238,8 @@ dosedací plochy dna (= vnější dno lahvičky):
   nad `SHLD2`) jen +0,58 pF nad suchou → kontrola lahvičky (+0,5 pF) na hraně.
   Neověřeno: pauza na sestupu, 20ml lahvička. **Rychlost tlačení je vždy
   1 ml / 5 s** (rozhodnutí obsluhy) – filtr detekce je na ni naladěný.
+  **Od 21. 12. `FLOW_S_PER_ML 4`** (1 ml / 4 s) – kompletní běh 14:02 proběhl
+  s touto rychlostí, výšky 7,98 ± 0,09 mm, ponecháno.
 - **Test 12** (`tools/level_stop/TEST12.md`): podíl C3/C1 ≤ 0,68 hlídaný
   **od začátku tlačení**, kontrola maxima z plató jen zápis, start
   C3/C1 ≥ 0,70, lahvička ≥ suchá + 0,25 pF, max. 6 doplnění; před sérií
@@ -378,6 +380,10 @@ dosedací plochy dna (= vnější dno lahvičky):
   8,0 / 8,1 / 8,4 / 8,0 / 8,0 / 8,0 mm. V iteraci 6 dotyk zvedl šum C1
   na ±1 pF → „skok C1“ při L3/L1 = 0,50 (hladina ještě nad cílem) =
   **falešná porucha od dotyku**, bezpečný směr (pacient izolován).
+- **Produkční nastavení (21. 12.):** `STEP_MODE_DEFAULT 0`, `LEVEL_MEASURE_PAUSE 0`,
+  `SAMPLE_LOG 1`, `FLOW_S_PER_ML 4` – po vložení lahvičky běží proces sám až
+  do `HOTOVO`; Enter jen u přípravy, kalibrace (prázdná studna), vložení
+  lahvičky a při chybě.
 - **Kompletní produkční běh 21. 12. 14:02** (`tools/level_stop/ANALYZA_PRODUKCE_2112.md`):
   Fáze 1 + 11 iterací + závěrečné vytlačení bez zásahu, 13× zastavení
   podílem, **7,98 ± 0,09 mm (3,98 ± 0,06 ml)**, šablona 0,40 s rezervou

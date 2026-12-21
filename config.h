@@ -10,8 +10,9 @@
 #define DEBUG 1
 // Krokovací režim: před každým krokem procesu (tlačení, vyrovnání tlaku,
 // doplnění vzduchu, přidání roztoku) se vypíše, co přijde, a čeká se na
-// Enter. Za běhu přepíná příkaz 'k'. Pro zkoušky na zařízení zapnuto.
-#define STEP_MODE_DEFAULT 1
+// Enter. Za běhu přepíná příkaz 'k'. Produkční běh: vypnuto (proces běží
+// sám od vložení lahvičky až do HOTOVO).
+#define STEP_MODE_DEFAULT 0
 
 // === PINY – ENKODÉR (HW zatím nepřipojen; funkci supluje Serial) ===
 #define PIN_ENC_CLK      2    // INT0
@@ -86,14 +87,14 @@
 #define SAL_SYR_ML_PER_MM      0.625f   // 60ml stříkačka
 
 // === RYCHLOST APLIKACE ===
-#define FLOW_S_PER_ML          5        // 1 ml za 5 sekund (obě stříkačky)
+#define FLOW_S_PER_ML          4        // 1 ml za 4 sekundy (obě stříkačky; ověřeno během 21. 12. 14:02)
 #define AIR_FILL_SPEED_FACTOR  4        // nasávání vzduchu z atmosféry (nic se netlačí do pacienta)
 #define PRECOMP_SPEED_FACTOR   4        // předtlak do uzavřené lahvičky (pacient izolován, detekce stojí)
 #define SAL_SPEED_FACTOR       3        // dávka roztoku do lahvičky (odvzdušněna přes filtr)
-                                        // Tlačení k pacientovi zůstává vždy 1 ml / 5 s (detekce).
+                                        // Tlačení k pacientovi zůstává vždy 1 ml / FLOW_S_PER_ML s (detekce).
 #define SAMPLE_LOG             1        // 1 = zápis vzorků při tlačení: cyklus;t_ms;faze;vzduch_ml;C1;0;C3
                                         // (formát sketche level_stop, přehrání replay.cpp / lmode)
-#define LEVEL_MEASURE_PAUSE    1        // 1 = po každém zastavení čekat na Enter (měření výšky hladiny)
+#define LEVEL_MEASURE_PAUSE    0        // 1 = po každém zastavení čekat na Enter (měření výšky hladiny)
 
 // === OBJEMY (ml) ===
 #define VOL_AIR_SYRINGE_MAX_ML  10.0f
@@ -153,7 +154,7 @@
 // (20 cyklů, tools/level_stop/analyza/lmode): odhad 8,9 +- 0,26 mm, stejné
 // zastavení při zisku x0,5 / x1 / x2. Hrubé pF při zisku x0,7 nezastavily.
 // Vzorky jen s otevřeným pacientem; filtr: koš LVL_BIN_SAMPLES vzorků,
-// klouzavé okno LVL_WIN_BINS košů. Naladěno na rychlost FLOW_S_PER_ML = 5.
+// klouzavé okno LVL_WIN_BINS košů. Naladěno na FLOW_S_PER_ML = 5, ověřeno i se 4.
 #define LVL_BIN_SAMPLES         12      // koš = 12 vzorků (0,6 s při 20 vz./s)
 #define LVL_WIN_BINS             8      // okno = 8 košů
 #define LVL_STOP_Q_MAX       0.37f      // stop: L3/L1 <= 0,37 (od začátku tlačení; cíl zbytek 4,0 ml

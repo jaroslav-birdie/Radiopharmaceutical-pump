@@ -1,6 +1,6 @@
 # Analýza kompletního produkčního běhu 21. 12. 2026, 14:02–14:20
 
-Firmware `3f463b3`: 3 měření FDC1004 jako ve sketchi, stop `L3/L1 ≤ 0,37`,
+Firmware `3f463b3` s **`FLOW_S_PER_ML 4`** (tlačení 1 ml / 4 s, lokální změna obsluhy): 3 měření FDC1004 jako ve sketchi, stop `L3/L1 ≤ 0,37`,
 šablona 0,40, pauza 5 s po roztoku, měřicí pauza (`LEVEL_MEASURE_PAUSE 1`).
 Plná 10ml lahvička, **Fáze 1 + 11 iterací + závěrečné vytlačení = 13 tlačení**.
 Běh doběhl až do `HOTOVO` bez jediné chyby, pauzy nebo doplnění navíc.
@@ -78,7 +78,7 @@ to, co viděl firmware.
 - **L3** padá posledních ≈ 12 s před stopem lineárně, ve všech cyklech
   stejně strmě.
 - **Podíl L3/L1** klesá z 0,80–0,87 na 0,37 za ≈ 12 s. To je
-  ≈ 0,04 za 1 s, tedy ≈ 0,04 za 0,2 ml vzduchu. **Křivky všech 13 cyklů
+  ≈ 0,04 za 1 s, tedy ≈ 0,04 za 0,25 ml vzduchu. **Křivky všech 13 cyklů
   se v podstatě kryjí.**
 - **Absolutní úroveň má dvě skupiny:**
   - L1 při stopu 3,3–3,4 pF: I2, I3, I5, I7, I11;
@@ -140,13 +140,13 @@ jedné přímce. Zastavení nastává vždy při L3/max ≈ 0,46–0,48, takže 
 | nasátí vzduchu 7,6–8,2 ml | 10,8 | ventil 1 s + 4× rychlost |
 | klid + kontrola lahvičky | 3,1 | ventil 1 s + klid 2 s |
 | předtlak 3 ml | 3,5 | 4× rychlost |
-| **tlačení k pacientovi** | **22,9** | ventil 1 s + ≈ 21–22 s detekce, 1 ml / 5 s |
+| **tlačení k pacientovi** | **22,9** | ventil 1 s + ≈ 21–22 s detekce, 1 ml / 4 s |
 | odtlakování | 2,0 | 2 přejezdy ventilu |
 | dávka roztoku 4,25 ml | 6,1 | 3× rychlost |
 | ustálení | 5,0 | `SALINE_SETTLE_MS` |
 
 - Tlačení k pacientovi je 42 % iterace a je dané rychlostí
-  1 ml / 5 s (podmínka detekce).
+  1 ml / 4 s (podmínka detekce).
 - Fáze 1 je delší kvůli většímu objemu (10 ml → 4 ml) a jednomu doplnění
   vzduchu: tlačení 58 s + doplnění 16 s.
 - **Bez měřicí pauzy** (`LEVEL_MEASURE_PAUSE 0`) a bez výzev by celý
