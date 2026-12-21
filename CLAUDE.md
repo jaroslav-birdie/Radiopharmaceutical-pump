@@ -440,7 +440,7 @@ dosedací plochy dna (= vnější dno lahvičky):
 - **Volba náplně lahvičky (jen displej):** u výzvy `VLOZ LAHVICKU` napsat
   `25` (nebo `10`) + Enter, klávesy 10 ml / „20 ml" = 10 / 25 ml; výchozí 10.
   Pro 25 ml je `residual` po 1. vytlačení 16 %.
- skok C1, hladina pod
+- **Chyby za běhu jsou obnovitelné (21. 12.):** skok C1, hladina pod
   horním prstencem na startu a porucha FDC1004 → motory stojí, pacient
   izolován, lahvička odtlakována, `ST_ERROR` s výzvou; **Enter = pokračovat**:
   znovu vyrovnání → nasátí → klid s kontrolou → tlačení. Při opakování
