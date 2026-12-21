@@ -115,7 +115,8 @@ private:
     State    savedState_ = ST_INIT;      // pro návrat z PAUSED
     uint8_t  savedPhase_ = 0;
 
-    uint8_t  iter_ = 0;                  // 0 = Fáze 1, 1-9 = iterace
+    uint8_t  iter_ = 0;                  // 0 = Fáze 1, 1..ITER_COUNT = iterace
+    uint8_t  pushesDone_ = 0;            // dokončená vytlačení (jen displej: residual)
     uint8_t  refills_ = 0;               // doplnění vzduchu v aktuálním kroku
     uint8_t  logCycle_ = 0;               // číslo tlačení v zápisu vzorků
     uint32_t logT0_ = 0;

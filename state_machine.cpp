@@ -51,6 +51,32 @@ static char *appendTenths(char *dst, uint16_t tenths) {
     return dst;
 }
 
+// Procenta s přesností na 3 platné číslice (40 / 2.50 / 0.625 / 0.0195).
+static char *appendPercent(char *dst, float v) {
+    uint8_t dec = (v >= 10.0f) ? 0 : (v >= 1.0f) ? 2 : (v >= 0.1f) ? 3 : 4;
+    uint32_t scale = 1;
+    for (uint8_t i = 0; i < dec; i++) {
+        scale *= 10;
+    }
+    uint32_t n = (uint32_t)(v * scale + 0.5f);
+    dst = appendUint(dst, (uint16_t)(n / scale));
+    if (dec > 0) {
+        *dst++ = '.';
+        for (uint32_t d = scale / 10; d > 0; d /= 10) {
+            *dst++ = (char)('0' + (n / d) % 10);
+        }
+        while (dst[-1] == '0') {         // 5.00 -> 5, 2.50 -> 2.5
+            dst--;
+        }
+        if (dst[-1] == '.') {
+            dst--;
+        }
+    }
+    *dst++ = '%';
+    *dst = '\0';
+    return dst;
+}
+
 // Výpis "<text><hodnota>" na Serial - společná funkce šetří flash.
 static void sayVal(const __FlashStringHelper *label, float v, uint8_t digits) {
     Serial.print(label);
@@ -532,6 +558,7 @@ void PumpController::onLevelResult(LevelResult r) {
         return;
     }
     logEvent(LOG_CRITICAL_LEVEL);
+    pushesDone_++;                       // jen pro zobrazení residual
     phase_ = PP_STOPPED;
     dispDirty_ = true;
 }
@@ -937,7 +964,7 @@ void PumpController::handleAddSaline() {
             }
             sayPrefix();
             sayVal(F("Pridani "), VOL_SAL_ITER_ML, 2);
-            sayVal(F(" ml roztoku, zbyva "), salMl_, 1);
+            sayVal(F(" ml roztoku, ve strikacce zbyde "), salMl_ - VOL_SAL_ITER_ML, 1);
             Serial.println(F(" ml"));
             logEvent(LOG_SALINE_PUSH);
             dispDirty_ = true;
@@ -948,6 +975,16 @@ void PumpController::handleAddSaline() {
         case 1:
             if (salSyr_.idle()) {
                 salMl_ -= salSyr_.movedMl();
+                dispDirty_ = true;
+                sayPrefix();
+                Serial.println(F("Ustaleni po pridani roztoku 5 s"));
+                phaseT_ = millis();
+                phase_ = 2;
+            }
+            break;
+        case 2:
+            // Doběh motoru a vyrovnání tlaků, než se lahvička odtlakuje.
+            if (millis() - phaseT_ >= SALINE_SETTLE_MS) {
                 refills_ = 0;
                 iter_++;
                 // I po POSLEDNÍM doplnění roztoku se pokračuje na
@@ -990,31 +1027,35 @@ void PumpController::refreshDisplay() {
     lastDisplay_ = now;
     dispDirty_ = false;
 
+    // 1) iteration k/11 (0 = Fáze 1), 2) residual, 3) physio_vol, 4) prázdný
     char buf[22];
-    strncpy_P(buf, (const char *)pgm_read_ptr(&STATE_NAMES[state_]), sizeof(buf) - 1);
-    buf[sizeof(buf) - 1] = '\0';
-    disp_.drawRow(0, buf);
-
-    logCopyMsg(logLastMsg(), buf, sizeof(buf));
-    disp_.drawRow(2, buf);
-
-    // Bez snprintf (šetří ~1 kB flash); obsah displeje se ještě doladí.
-    char *e = appendText(buf, PSTR("Roztok: "));
-    e = appendTenths(e, (uint16_t)(salMl_ * 10.0f + 0.5f));
-    appendText(e, PSTR(" ml"));
-    disp_.drawRow(4, buf);
-
-    if (iter_ == 0) {
-        e = appendText(buf, PSTR("Faze 1  Vz:"));
-        e = appendTenths(e, (uint16_t)(airMl_ * 10.0f + 0.5f));
-        appendText(e, PSTR(" ml"));
-    } else if (iter_ > ITER_COUNT) {     // po posledním roztoku
-        appendText(buf, PSTR("Zaverecne vytlaceni"));
+    char *e;
+    if (iter_ > ITER_COUNT) {            // vytlačení po posledním roztoku
+        appendText(buf, PSTR("iteration final"));
     } else {
-        e = appendText(buf, PSTR("Iterace: "));
+        e = appendText(buf, PSTR("iteration "));
         e = appendUint(e, iter_);
         *e++ = '/';
         appendUint(e, (uint8_t)ITER_COUNT);
     }
-    disp_.drawRow(6, buf);
+    disp_.drawRow(0, buf);
+
+    float residual = 100.0f;             // před prvním vytlačením
+    if (pushesDone_ > 0) {
+        residual = 100.0f * DISP_RESIDUAL_ML / DISP_VIAL_ML;
+        for (uint8_t i = 1; i < pushesDone_; i++) {
+            residual *= DISP_DILUTION;
+        }
+    }
+    e = appendText(buf, PSTR("residual = "));
+    appendPercent(e, residual);
+    disp_.drawRow(2, buf);
+
+    float sal = salMl_ > 0.0f ? salMl_ : 0.0f;
+    e = appendText(buf, PSTR("physio_vol = "));
+    e = appendTenths(e, (uint16_t)(sal * 10.0f + 0.5f));
+    appendText(e, PSTR("ml"));
+    disp_.drawRow(4, buf);
+
+    disp_.drawRow(6, "");
 }

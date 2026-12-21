@@ -109,9 +109,18 @@
 
 // === ČASOVÁNÍ PROCESU ===
 #define EQUALIZE_TIME_MS      1000UL    // vyrovnání tlaku přes filtr (po roztoku / po nasátí; ověřit)
+#define SALINE_SETTLE_MS      5000UL    // pauza po dávce roztoku: doběh motoru, vyrovnání tlaků (obsluha 21. 12.)
 #define CALIBRATION_MS        3000UL    // kalibrace = suché hodnoty (prázdná studna sd 0,002 pF)
 #define CAP_SAMPLE_MS           50UL    // perioda čtení FDC1004
 #define DISPLAY_REFRESH_MS     500UL    // perioda překreslení OLED (jen při stojících motorech)
+
+// === DISPLEJ – ODHAD ZBYTKU (jen zobrazení, řízení neovlivňuje) ===
+// residual = podíl původní aktivity v lahvičce: po 1. vytlačení
+// DISP_RESIDUAL_ML / DISP_VIAL_ML (4/10 = 40 %), každé další vytlačení
+// (po ředění) x DISP_DILUTION (20 %, 10 %, 5 % ...).
+#define DISP_VIAL_ML          10.0f     // předpokládaná náplň lahvičky (později volba obsluhy)
+#define DISP_RESIDUAL_ML       4.0f     // zbytek po zastavení (test 17: 4,03 ml)
+#define DISP_DILUTION          0.5f     // ředění na jedno vytlačení
 #define KEY_DEBOUNCE_MS         30UL    // odskok tlačítek
 
 // === KAPACITNÍ SENZOR FDC1004 ===

@@ -363,6 +363,15 @@ dosedací plochy dna (= vnější dno lahvičky):
   horní = CIN1, sketch testu 13 opak) → `capacitive.cpp` teď nastavuje čip
   **přesně jako sketch** (3 měření, CIN2 nepřipojený). Ověřit na zařízení
   (suché hodnoty mají vyjít ≈ 1,69 / 1,75 pF).
+  **Produkční běh 21. 12. 13:16 po opravě:** suché 1,692 / 1,746 pF, start
+  L3/L1 0,94, všechna zastavení podílem (0,353–0,368), výšky **8,2 / 8,0 /
+  8,0 / 8,0 / 8,0 / 8,0 mm** (Fáze 1 + iterace 1–5) – oprava potvrzena.
+- **Po dávce roztoku pauza 5 s** (`SALINE_SETTLE_MS`, doběh motoru
+  a vyrovnání tlaků). **OLED (21. 12.):** `iteration k/11` (0 = Fáze 1,
+  `iteration final` = vytlačení po posledním roztoku), `residual = x%`
+  (100 % před 1. vytlačením, pak `DISP_RESIDUAL_ML / DISP_VIAL_ML` = 40 %
+  a každým dalším vytlačením ×0,5), `physio_vol = x ml` (zbytek ve 60ml
+  stříkačce), 4. řádek prázdný. Náplň 10 ml je zatím pevná.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
