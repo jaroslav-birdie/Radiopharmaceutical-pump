@@ -75,6 +75,9 @@ Platforma: Arduino Uno (ATmega328P @ 16 MHz).
 - **Vzduchová stříkačka**: 10 ml, krokový motor + trapézová tyč, stoupání 8 mm/ot.
 - **Fyziologická stříkačka**: 60 ml, krokový motor + trapézová tyč, stoupání 8 mm/ot., zpětná klapka
 - **Pacientská hadička**: délka 40 cm, vnitřní průměr 1 mm (~0,31 ml objem)
+- **Zpětný ventil v pacientské cestě** (od 21. 12., trvale i v produkci): brání
+  toku od pacienta zpět do lahvičky – směr, kterým kapalina nikdy nemá jít.
+  Platí od opakovaného testu 17; starší testy byly bez něj.
 - **Penicilinka**: 10 ml nebo 20 ml varianta
 
 ### Výchozí stav stříkaček při startu
