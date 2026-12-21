@@ -97,7 +97,7 @@
 
 // === RYCHLOST APLIKACE ===
 #define FLOW_S_PER_ML          4        // 1 ml za 4 sekundy (obě stříkačky; ověřeno během 21. 12. 14:02)
-#define AIR_FILL_SPEED_FACTOR  1        // nasávání vzduchu = rychlost tlačení (obsluha 21. 12., dřív 4)
+#define AIR_FILL_SPEED_FACTOR  4        // nasávání vzduchu 4x rychleji (S-F, lahvička zaslepena; běh 16:18 s 1x: +25 s/cyklus)
 #define PRECOMP_SPEED_FACTOR   1        // předtlak = rychlost tlačení (obsluha 21. 12., dřív 4)
 #define SAL_SPEED_FACTOR       3        // dávka roztoku do lahvičky (odvzdušněna přes filtr)
                                         // Tlačení k pacientovi zůstává vždy 1 ml / FLOW_S_PER_ML s (detekce).

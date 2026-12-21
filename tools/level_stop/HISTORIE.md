@@ -334,6 +334,8 @@ dosedací plochy dna (= vnější dno lahvičky):
   stejná jako se 4× rychlým předtlakem → zpomalení detekci neovlivnilo.
   **20 min 16 s** od vložení lahvičky (odhad 20 min). Potom tlakový modul
   HX710B na D11/D12 (jen měření), klávesy 10/20 ml na děliči A2.
+  **Nasávání vzduchu znovu 4×** (`AIR_FILL_SPEED_FACTOR 4`), předtlak
+  zůstává pomalý – odhad ≈ 14,5 min pro 10 ml.
 - **Volba náplně lahvičky (jen displej):** u výzvy `VLOZ LAHVICKU` napsat
   `25` (nebo `10`) + Enter, klávesy 10 ml / „20 ml" = 10 / 25 ml; od 21. 12.
   povinná (bez volby se výzva opakuje).

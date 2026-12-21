@@ -162,8 +162,9 @@ s 25ml lahvičkou (běh 15:31, konečná výška 8,0 mm).
   6 (`MAX_AIR_REFILLS_P1A`), stop 0,37 platí dál jako pojistka. Po předstopu
   odtlakování → vyrovnání → plná stříkačka → **1b** jako iterace (od
   předstopu do cíle 2,4–3,7 ml vzduchu, k dispozici 7 ml).
-- **Nasávání vzduchu a předtlak** jedou stejnou rychlostí jako tlačení
-  (od 21. 12.), dávka roztoku 3×.
+- **Předtlak** jede rychlostí tlačení (od 21. 12.), **nasávání vzduchu 4×**
+  (S↔F, lahvička zaslepena – s detekcí nesouvisí; 1× v běhu 16:18 stálo
+  ≈ 25 s na cyklus), dávka roztoku 3×.
 - **Chyby za běhu jsou obnovitelné:** skok L1, hladina pod horním prstencem
   na startu a porucha FDC1004 → motory stojí, pacient izolován, lahvička
   odtlakována, `ST_ERROR`; **Enter = pokračovat** od vyrovnání (porucha
@@ -195,9 +196,9 @@ indikátor (~1 ms) jen do mezery ≥ 1 ms před dalším krokem motoru.
 `STEP_MODE_DEFAULT 0`, `LEVEL_MEASURE_PAUSE 0`, `SAMPLE_LOG 1`, `DEBUG 1`.
 Po vložení lahvičky proces běží sám až do `HOTOVO`; Enter jen u přípravy,
 kalibrace (prázdná studna), vložení lahvičky (+ náplň) a při chybě.
-Doba od vložení lahvičky s nasáváním a předtlakem rychlostí tlačení:
-**20 min 16 s** (10 ml, běh 16:18, bez doplnění vzduchu), 25 ml odhad
-≈ 22,5 min (se 4× rychlým nasáváním bylo 12 / 14 min).
+Doba od vložení lahvičky: s pomalým nasáváním i předtlakem **20 min 16 s**
+(10 ml, běh 16:18); s nasáváním 4× a pomalým předtlakem odhad **≈ 14,5 min**
+(10 ml) / ≈ 17 min (25 ml).
 
 ### Samolepka lahvičky
 
@@ -665,7 +666,7 @@ má mírně jinou mechanickou nulu serva.
 | Oblast | Konstanty |
 |---|---|
 | Mechanika | `STEPS_PER_MM` 400 (200 kroků × 16 / 8 mm), `AIR_SYR_ML_PER_MM` 0,2, `SAL_SYR_ML_PER_MM` 0,625 |
-| Rychlosti | `FLOW_S_PER_ML 4`, `AIR_FILL_SPEED_FACTOR 1`, `PRECOMP_SPEED_FACTOR 1`, `SAL_SPEED_FACTOR 3` |
+| Rychlosti | `FLOW_S_PER_ML 4`, `AIR_FILL_SPEED_FACTOR 4`, `PRECOMP_SPEED_FACTOR 1`, `SAL_SPEED_FACTOR 3` |
 | Objemy | `VOL_AIR_SYRINGE_MAX_ML 10`, `VOL_SAL_TOTAL_ML 60`, `VOL_SAL_ITER_ML 4,25`, `ITER_COUNT 11`, `PRECOMP_ML 3` |
 | Limity | `MAX_AIR_REFILLS 3`, `MAX_AIR_REFILLS_P1A 6` |
 | Časy | `SERVO_SETTLE_MS 1000`, `EQUALIZE_TIME_MS 1000`, `SALINE_SETTLE_MS 5000`, `CALIBRATION_MS 3000`, `LVL_REST_MS 2000`, `LVL_RESUME_SETTLE_MS 1500` |
