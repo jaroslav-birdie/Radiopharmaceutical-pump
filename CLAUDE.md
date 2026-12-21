@@ -75,9 +75,8 @@ Platforma: Arduino Uno (ATmega328P @ 16 MHz).
 - **Vzduchová stříkačka**: 10 ml, krokový motor + trapézová tyč, stoupání 8 mm/ot.
 - **Fyziologická stříkačka**: 60 ml, krokový motor + trapézová tyč, stoupání 8 mm/ot., zpětná klapka
 - **Pacientská hadička**: délka 40 cm, vnitřní průměr 1 mm (~0,31 ml objem)
-- **Zpětný ventil v pacientské cestě** (od 21. 12., trvale i v produkci): brání
-  toku od pacienta zpět do lahvičky – směr, kterým kapalina nikdy nemá jít.
-  Platí od opakovaného testu 17; starší testy byly bez něj.
+- **Zpětný ventil v pacientské cestě se nepoužívá** (21. 12. zkoušen, ucpával
+  tok i v propustném směru) – zpětný tok hlídá servo ventil pacienta.
 - **Penicilinka**: 10 ml nebo 20 ml varianta
 
 ### Výchozí stav stříkaček při startu
@@ -339,9 +338,11 @@ dosedací plochy dna (= vnější dno lahvičky):
   chyba** (v rámci dne ±0,15 mm). Test 17: **r = 0,37** (předpověď 7,9–8,2 mm).
   ⚠️ Produkční šablona `L3 ≤ 0,65 × max` by zasáhla dřív než podíl
   (L3/max při stopu 0,57–0,59) → při převodu snížit nebo jen zápis.
-  **Test 17** (r = 0,37, log nedochován, `ANALYZA_TEST17.md`): 8,64 ± 0,22 mm –
-  **stejně jako r = 0,47** → dnes hladina pod ≈ 8,5 mm neklesá; podezření na
-  hrot jehly výš než v testu 14 (ověřit hloubku jehel, vzduch v hadičce).
+  **Test 17** (r = 0,37, `ANALYZA_TEST17.md`, nový přesnější způsob měření
+  výšky): **8,05 ± 0,10 mm = 4,03 ml – cíl splněn.** Při stopu L3/max 0,46–0,47
+  → produkční šablonu snížit na 0,40 (nebo jen zápis). Pokus se zpětným
+  ventilem (ucpaný tok): 20 ml vzduchu, detektor správně nezastavil.
+  Neověřeno: start ≈ 7 ml, jiný den.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
