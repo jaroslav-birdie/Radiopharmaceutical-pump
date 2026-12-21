@@ -290,6 +290,7 @@ dosedací plochy dna (= vnější dno lahvičky):
   pokračuje. Mimo tlačení k pacientovi rychleji: nasátí vzduchu 4×, předtlak
   4×, dávka roztoku 3× proti 1 ml / 5 s; tlačení k pacientovi beze změny
   (detekce). Odhad ~13,5 min bez čekání na obsluhu (dřív ~20,5 min).
+  *(21. 12.: nasátí a předtlak vráceny na 1× = rychlost tlačení, roztok 3×.)*
 - **Detekce nad příspěvkem kapaliny (26. 11.):** běh s inkoustem (signál
   kapaliny ~poloviční) nezastavil – hrubé pF obsahují suchý základ, podíly
   se posouvají k poměru suchých hodnot. Detektor i kontrola startu teď
@@ -419,13 +420,23 @@ dosedací plochy dna (= vnější dno lahvičky):
   `air intake`, `pressure equal` (i odtlakování po zastavení), `physio push`,
   `settling`, `waiting for user`, `paused`, `STOP`, `error`, `air alarm`,
   `complete`. Text se kreslí jen se stojícími motory (před startem pohybu;
-  řádek ≈ 13 ms při I2C 100 kHz). **Indikátor:** 2×2 bod ve spodních řádcích
-  pixelů (stránka 7, y 62–63, bez textu) jezdí zleva doprava a zpět, dokud
+  řádek ≈ 13 ms při I2C 100 kHz). **Indikátor:** 4×4 čtverec (od běhu 25 ml,
+  dřív 2×2) ve spodních řádcích pixelů (stránka 7, y 60–63, bez textu) jezdí zleva doprava a zpět, dokud
   akce běží (`valve move` … `settling`); posun 2 px / 60 ms, zápis ~0,9 ms
   jen do mezery ≥ 1 ms před dalším krokem motoru, u rychlých pohybů
   (nasátí, předtlak) vynuceně nejpozději po 240 ms (motor o ~1 % pomaleji).
   Displej celkem 8 řádků textu × 21 znaků; volné stránky 1, 3, 5, 7.
-  ⚠️ Flash po této změně **78,8 %** – rezerva do 80 % jen ~1 kB.
+  ⚠️ Flash **78,9 %** – rezerva do 80 % jen ~1 kB.
+- **Běh 25 ml 21. 12. 15:31** (`tools/level_stop/ANALYZA_PRODUKCE_2112_25ML.md`,
+  automatický, výška měřena jen na konci: **8,0 mm**): 13× stop podílem
+  0,362 ± 0,006 (= běh 14:02 s výškami 8,0 mm), přehrání na stejném vzorku.
+  Fáze 1a: 2 doplnění vzduchu na plató (L3/L1 ≈ 0,9), předstop po 19,7 ml
+  tlačení (L3/L1 0,797, L3/max 0,95), plató ≥ 0,877. Fáze 1b: start 0,748,
+  předtlak + 3,4 ml, bez doplnění. ⚠️ `L1 ≥ 1,5 pF` u předstopu nic
+  nerozlišuje (pod tlakem L1 ≈ 2,0 pF hned od otevření) – rozhoduje podíl.
+  14 min 02 s od vložení lahvičky. **Potom zpomaleno nasávání a předtlak na
+  rychlost tlačení** (`AIR_FILL_SPEED_FACTOR 1`, `PRECOMP_SPEED_FACTOR 1`,
+  odhad +8,5 min) a indikátor na OLED **4×4 px** (y 60–63).
 - **Volba náplně lahvičky (jen displej):** u výzvy `VLOZ LAHVICKU` napsat
   `25` (nebo `10`) + Enter, klávesy 10 ml / „20 ml" = 10 / 25 ml; výchozí 10.
   Pro 25 ml je `residual` po 1. vytlačení 16 %.

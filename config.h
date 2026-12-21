@@ -88,8 +88,8 @@
 
 // === RYCHLOST APLIKACE ===
 #define FLOW_S_PER_ML          4        // 1 ml za 4 sekundy (obě stříkačky; ověřeno během 21. 12. 14:02)
-#define AIR_FILL_SPEED_FACTOR  4        // nasávání vzduchu z atmosféry (nic se netlačí do pacienta)
-#define PRECOMP_SPEED_FACTOR   4        // předtlak do uzavřené lahvičky (pacient izolován, detekce stojí)
+#define AIR_FILL_SPEED_FACTOR  1        // nasávání vzduchu = rychlost tlačení (obsluha 21. 12., dřív 4)
+#define PRECOMP_SPEED_FACTOR   1        // předtlak = rychlost tlačení (obsluha 21. 12., dřív 4)
 #define SAL_SPEED_FACTOR       3        // dávka roztoku do lahvičky (odvzdušněna přes filtr)
                                         // Tlačení k pacientovi zůstává vždy 1 ml / FLOW_S_PER_ML s (detekce).
 #define SAMPLE_LOG             1        // 1 = zápis vzorků při tlačení: cyklus;t_ms;faze;vzduch_ml;C1;0;C3
@@ -204,15 +204,16 @@
 
 // Řádky OLED: 4 textové řádky na stránkách 0/2/4/6, na posledním (6) co se
 // právě děje. Stránka 7 (y 56-63) je bez textu - ve spodních dvou řádcích
-// pixelů (y 62-63) jezdí 2x2 bod jako indikátor probíhající akce.
+// pixelů (y 60-63) jezdí 4x4 čtverec jako indikátor probíhající akce.
 #define DISP_ACTIVITY_ROW        6   // textový řádek "co se děje"
 #define IND_PAGE                 7   // stránka indikátoru
-#define IND_BITS              0xC0   // y 62-63 ve stránce 7
-#define IND_PX_STEP              2   // posun bodu [px]
-#define IND_STEP_MS            60UL  // perioda posunu (cesta přes šířku ~3,8 s)
+#define IND_BITS              0xF0   // y 60-63 ve stránce 7
+#define IND_SIZE                 4   // šířka čtverce [px]
+#define IND_PX_STEP              2   // posun čtverce [px]
+#define IND_STEP_MS            60UL  // perioda posunu (cesta přes šířku ~3,7 s)
 #define IND_FORCE_MS          240UL  // nejdéle bez posunu i při rychlém motoru
 #define IND_SLACK_US         1000UL  // posun jen, je-li do dalšího kroku motoru >= 1 ms
-                                     // (zápis bodu ~0,9 ms při I2C 100 kHz)
+                                     // (zápis čtverce ~1 ms při I2C 100 kHz)
 
 // === SÉRIOVÁ LINKA ===
 #define BAUD_RATE           115200     // 115200 kvůli zápisu vzorků (20 řádků/s); Serial Monitor nastavit stejně

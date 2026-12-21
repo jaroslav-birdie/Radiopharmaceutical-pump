@@ -1,6 +1,8 @@
 # Analýza kompletního produkčního běhu 21. 12. 2026 14:02–14:20
 # (Fáze 1 + 11 iterací + závěrečné vytlačení, firmware 3f463b3).
-# Použití: python3 produkce_2112.py <log> <adresar_obrazku> [<srovnavaci_log>]
+# Použití: python3 produkce_2112.py <log> <adresar_obrazku> [<srovnavaci_log>] [<napln_ml>]
+# Od Fáze 1a/1b (předstop) je v logu o cyklus víc: F1a se nepočítá mezi
+# zastavení na kritické hladině. <napln_ml> přepíše náplň lahvičky z logu.
 # Bez měření výšek obsluhou (automatický běh) se výšky neukazují; zbytek
 # pro ředění se bere 4,0 ml a obr. 6 porovná podíly se srovnávacím logem.
 import re
@@ -13,7 +15,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 LOG, OUT = sys.argv[1], sys.argv[2]
-REF = sys.argv[3] if len(sys.argv) > 3 else None
+REF = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "-" else None
+VIAL_ARG = float(sys.argv[4]) if len(sys.argv) > 4 else None
 BIN, WIN = 12, 8            # LVL_BIN_SAMPLES, LVL_WIN_BINS
 Q_STOP = 0.37
 
@@ -56,8 +59,17 @@ rests = [tuple(float(x) for x in re.search(
     r"C1=([\d.]+) C3=([\d.]+) pF, kapalina L1=([\d.]+) L3=([\d.]+), L3/L1=([\d.]+)", b).groups())
     for _, b in events if "] Klid: C1=" in b]
 N = len(stops)
-labels = ["F1"] + [f"I{i}" for i in range(1, N - 1)] + ["Z"]
-HAVE_H = len(heights) == N
+PRE = any("PREDVYTLACENI" in b for _, b in events)    # Fáze 1a/1b
+if PRE:
+    labels = ["F1a", "F1b"] + [f"I{i}" for i in range(1, N - 2)] + ["Z"]
+else:
+    labels = ["F1"] + [f"I{i}" for i in range(1, N - 1)] + ["Z"]
+K0 = 1 if PRE else 0         # první cyklus se zastavením na kritické hladině
+m_v = [float(b.split()[3]) for _, b in events if b.startswith("# Napln lahvicky")]
+VIAL = VIAL_ARG or (m_v[0] if m_v else 10.0)
+HAVE_H = len(heights) == N - K0
+if HAVE_H and PRE:
+    heights = [float("nan")] + heights
 vol = [(h - 2.0) / 1.5 for h in heights] if HAVE_H else [4.0] * N
 
 
@@ -95,7 +107,7 @@ SEG_PAT = [  # (nazev, regex zacatku)
     ("klid + kontrola", r"Klid \(vzduch S-V\)|===== TLACENI: kontrola"),
     ("předtlak 3 ml", r"Predtlak [\d.]+ ml \(pacient"),
     ("tlačení k pacientovi", r"Pacient OTEVREN, detekce"),
-    ("odtlakování", r"KRITICKA HLADINA"),
+    ("odtlakování", r"KRITICKA HLADINA|PREDVYTLACENI hotovo"),
     ("měření obsluhou", r">>> ZMER vysku"),
     ("roztok 4,25 ml", r">>> \[Faze 1[ab]?\] Dalsi krok: PRIDANI|===== PRIDANI fyziolog"),
     ("ustálení 5 s", r"Ustaleni po pridani"),
@@ -322,18 +334,19 @@ if HAVE_H:
     ax.set_title(f"Výška po zastavení: {np.mean(heights):.2f} ± {np.std(heights, ddof=1):.2f} mm "
                  f"(cíl 8,0 mm = 4,0 ml)")
 else:
-    q_now = [s_[2] for s_ in stops]
-    ax.plot(labels, q_now, "o-", color=C_Q, label=f"tento běh {np.mean(q_now):.3f} ± {np.std(q_now, ddof=1):.3f}")
+    q_now = [s_[2] for s_ in stops[K0:]]
+    ax.plot(labels[K0:], q_now, "o-", color=C_Q, label=f"tento běh {np.mean(q_now):.3f} ± {np.std(q_now, ddof=1):.3f}")
     if REF:
         rq, _, rh = stop_info(REF)
-        ax.plot(labels[:len(rq)], rq, "s--", color="gray",
+        ax.plot(labels[K0:K0 + len(rq)], rq, "s--", color="gray",
                 label=f"běh 14:02 {np.mean(rq):.3f} ± {np.std(rq, ddof=1):.3f} "
                       f"(výšky {np.mean(rh):.2f} ± {np.std(rh, ddof=1):.2f} mm)")
     ax.axhline(Q_STOP, color="k", ls=":", lw=0.8)
     ax.set_ylim(0.33, 0.39)
     ax.set_ylabel("L3/L1 v okamžiku zastavení")
     ax.legend(fontsize=7, loc="lower right")
-    ax.set_title("Bod zastavení (bez měření výšky) – srovnání s během 14:02")
+    ax.set_title("Bod zastavení (bez měření výšky) – srovnání s během 14:02"
+                 + (" (F1a = předstop, mimo graf)" if PRE else ""))
 ax = axs[0, 1]
 ax.plot(labels, [s[2] for s in stops], "o-", color=C_Q, label="L3/L1 při stopu")
 ax.plot(labels, [s[3] for s in stops], "s-", color="gray", label="L3/max při stopu")
@@ -354,8 +367,12 @@ ax.legend(fontsize=7, ncol=2)
 ax.set_title("Absolutní signál kapaliny v klidu a při stopu")
 ax = axs[1, 1]
 air_push = []
+refills = []
+for c in range(len(bounds) - 1):
+    refills.append(sum(1 for k in range(bounds[c], bounds[c + 1])
+                       if "Strikacka prazdna" in events[k][1]))
 for i, s in enumerate(stops):
-    first = 7.0 + (10.0 if i == 0 else 0.0)
+    first = 7.0 + 10.0 * refills[i]
     air_push.append(first - s[4])
 ax.bar(labels, [3.0] * N, color="#ffbb78", label="předtlak 3 ml")
 ax.bar(labels, air_push, bottom=[3.0] * N, color=C_UP, alpha=0.7, label="vzduch při tlačení")
@@ -395,14 +412,14 @@ fig.savefig(f"{OUT}/obr7_sum.png")
 
 # ========== obr8: roztok, residual ==========
 fig, ax = plt.subplots(figsize=(10, 3.6))
-phys = [60.0 - 4.25 * (i + 1) for i in range(N - 1)]
-resid = [40.0 * 0.5 ** i for i in range(N)]
+phys = [60.0] * K0 + [60.0 - 4.25 * (i + 1) for i in range(N - 1 - K0)]
+resid = [100.0] * K0 + [100.0 * 4.0 / VIAL * 0.5 ** i for i in range(N - K0)]
 ax.step(range(N), phys + [phys[-1]], where="post", color=C_LO, label="physio_vol [ml]")
 ax.set_xticks(range(N))
 ax.set_xticklabels(labels)
 ax.set_ylabel("roztok ve stříkačce po dávce [ml]", color=C_LO)
-real = [vol[0] / 10.0 * 100]
-for k in range(1, N):
+real = [100.0] * K0 + [vol[K0] / VIAL * 100]
+for k in range(K0 + 1, N):
     real.append(real[-1] * vol[k] / (vol[k - 1] + 4.25))
 ax2 = ax.twinx()
 ax2.semilogy(range(N), resid, "o-", color=C_UP, label="residual na displeji (×0,5)")
@@ -469,7 +486,7 @@ for i, c in enumerate(cycles):
           f"{sd_k1[i]:.3f} {sd_k3[i]:.3f} | {sd_w1[i]:.3f} {sd_w3[i]:.3f} | max L1 {w1[full].max():.3f} L3 {w3[full].max():.3f}")
 if HAVE_H:
     print(f"vyska {np.mean(heights):.3f} +- {np.std(heights, ddof=1):.3f}  min {min(heights)} max {max(heights)}")
-q_all = [s_[2] for s_ in stops]
+q_all = [s_[2] for s_ in stops[K0:]]
 print(f"stop q {np.mean(q_all):.4f} +- {np.std(q_all, ddof=1):.4f}")
 print(f"objem {np.mean(vol):.3f} +- {np.std(vol, ddof=1):.3f}")
 print("air_push", [round(a, 1) for a in air_push])

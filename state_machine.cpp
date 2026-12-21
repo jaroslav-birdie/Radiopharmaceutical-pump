@@ -1222,18 +1222,19 @@ void PumpController::drawActivity() {
     actDirty_ = false;
 }
 
-// Indikátor akce: 2x2 bod jezdí ve spodních dvou řádcích pixelů zleva
-// doprava a zpět, dokud akce běží. Zápis (~0,9 ms) se vkládá do mezery
+// Indikátor akce: 4x4 čtverec jezdí ve spodních čtyřech řádcích pixelů zleva
+// doprava a zpět, dokud akce běží. Zápis (~1 ms) se vkládá do mezery
 // mezi kroky motorů; u rychlých pohybů (perioda < 1 ms) nejpozději po
 // IND_FORCE_MS - motor se tím zpozdí o ~1 %, objem se počítá z kroků.
-static_assert(IND_PX_STEP == 2, "updateIndicator zapisuje 4 sloupce = posun o 2 px");
+static_assert(IND_PX_STEP <= IND_SIZE, "posun větší než čtverec by nechal stopu");
+#define IND_SPAN (IND_SIZE + IND_PX_STEP)   // sloupce zapsané při posunu
 
 void PumpController::updateIndicator() {
     bool anim = activity_ >= ACT_VALVE && activity_ <= ACT_SETTLE;
-    uint8_t buf[4] = {0, 0, 0, 0};
+    uint8_t buf[IND_SPAN] = {0};
     if (!anim) {
-        if (indShown_) {                 // smazat bod
-            disp_.drawStrip(IND_PAGE, indX_, buf, 2);
+        if (indShown_) {                 // smazat čtverec
+            disp_.drawStrip(IND_PAGE, indX_, buf, IND_SIZE);
             indShown_ = false;
         }
         return;
@@ -1248,23 +1249,23 @@ void PumpController::updateIndicator() {
     }
     indT_ = millis();
     if (!indShown_) {
-        buf[0] = buf[1] = IND_BITS;
-        disp_.drawStrip(IND_PAGE, indX_, buf, 2);
+        memset(buf, IND_BITS, IND_SIZE);
+        disp_.drawStrip(IND_PAGE, indX_, buf, IND_SIZE);
         indShown_ = true;
         return;
     }
-    if ((indDir_ > 0 && indX_ >= 128 - 2) || (indDir_ < 0 && indX_ == 0)) {
+    if ((indDir_ > 0 && indX_ >= 128 - IND_SIZE) || (indDir_ < 0 && indX_ == 0)) {
         indDir_ = -indDir_;
     }
-    // Jeden zápis 4 sloupců: starou polohu smazat, novou nakreslit
+    // Jeden zápis: odkrytou část staré polohy smazat, novou nakreslit
     uint8_t from;
     if (indDir_ > 0) {
         from = indX_;
-        buf[2] = buf[3] = IND_BITS;
+        memset(buf + IND_PX_STEP, IND_BITS, IND_SIZE);
     } else {
         from = indX_ - IND_PX_STEP;
-        buf[0] = buf[1] = IND_BITS;
+        memset(buf, IND_BITS, IND_SIZE);
     }
-    disp_.drawStrip(IND_PAGE, from, buf, 4);
+    disp_.drawStrip(IND_PAGE, from, buf, IND_SPAN);
     indX_ += indDir_;
 }
