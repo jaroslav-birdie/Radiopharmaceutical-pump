@@ -319,6 +319,10 @@ dosedací plochy dna (= vnější dno lahvičky):
   ošetřené tak, aby na nich radiofarmakum ani fyziologický roztok nenechávaly
   film; inkoust film tvoří a zpožďuje pokles signálu nad hladinou (vysvětluje
   běhy s inkoustem 26. 11.). Výsledky s inkoustem pro provoz neplatí.
+  **Test 15** (21. 12., `tools/level_stop/ANALYZA_TEST15.md`): pevně r = 0,57,
+  5× 10 ml + 3× 7 ml → **9,14 ± 0,14 mm (8,95–9,34), zbytek ≈ 4,4 ml**,
+  nezávisle na náplni; o 0,45 mm výš než předpověď z testu 14 (posun mezi
+  dny). Šum v klidu 3× nižší než v testu 14. Šablona 0,65 nikde nepředběhla podíl.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
