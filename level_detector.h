@@ -21,7 +21,7 @@
 // Aktivace: C3 (okno) <= LVL_ARM_FRAC x vlastní maximum.
 // Navíc:
 //   po doplnění  první koš po flowBreak() s C3/C1 <= LVL_RESUME_BIN_Q_MAX
-//   předstop     (jen setPreStop) okno C3/C1 <= LVL_PRE_Q_MAX a C1 >= LVL_PRE_L1_MIN
+//   předstop     (jen setPreStop) okno C3/C1 <= LVL_PRE_Q_MAX
 
 
 enum LevelResult : uint8_t {

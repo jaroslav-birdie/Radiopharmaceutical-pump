@@ -158,7 +158,7 @@ private:
     bool     retryPush_ = false;         // tlačení znovu po chybě - mírnější kontrola startu
     bool     preDone_ = false;           // Fáze 1a (předvytlačení) hotova -> Fáze 1b
     bool     preVent_ = false;           // odtlakování po předstopu (pak vyrovnání, ne roztok)
-    float    vialMl_ = DISP_VIAL_ML;     // náplň lahvičky (jen displej)
+    float    vialMl_ = 0.0f;             // náplň lahvičky (jen displej); 0 = nezvolena
     uint8_t  fitLogged_ = 0;             // už zapsané příznaky kontroly shody
     float    restSumC1_ = 0.0f;          // klid před tlačením
     float    restSumC3_ = 0.0f;

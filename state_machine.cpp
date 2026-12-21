@@ -783,12 +783,16 @@ void PumpController::handleCalibrating() {
         } else if (inputPressed(KEY_20ML)) {
             setVial(DISP_VIAL_ML_LARGE);
         }
-        if (confirmed(F("VLOZ LAHVICKU s jehlami do studny. Napln: 10 / 25 + Enter (Enter = beze zmeny)."))) {
+        if (confirmed(F("VLOZ LAHVICKU s jehlami do studny a zadej napln: 10 nebo 25 + Enter."))) {
             int16_t n = ser_.takeNumber();
             if (n == (int16_t)DISP_VIAL_ML_LARGE) {
                 setVial(DISP_VIAL_ML_LARGE);
             } else if (n == (int16_t)DISP_VIAL_ML) {
                 setVial(DISP_VIAL_ML);
+            }
+            if (vialMl_ <= 0.0f) {       // volba je povinná - výzva se zopakuje
+                Serial.println(F("# *** Napln nezvolena - napis 10 nebo 25"));
+                return;
             }
             Serial.print(F("# Napln lahvicky "));
             Serial.print(vialMl_, 0);

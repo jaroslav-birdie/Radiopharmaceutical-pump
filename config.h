@@ -120,7 +120,7 @@
 // residual = podíl původní aktivity v lahvičce: po 1. vytlačení
 // DISP_RESIDUAL_ML / DISP_VIAL_ML (4/10 = 40 %), každé další vytlačení
 // (po ředění) x DISP_DILUTION (20 %, 10 %, 5 % ...).
-#define DISP_VIAL_ML          10.0f     // výchozí náplň lahvičky (volba obsluhy při vložení lahvičky)
+#define DISP_VIAL_ML          10.0f     // náplň lahvičky - povinná volba při vložení (Serial "10" / klávesa 10 ml)
 #define DISP_VIAL_ML_LARGE    25.0f     // druhá varianta (Serial "25" / klávesa 20 ml)
 #define DISP_RESIDUAL_ML       4.0f     // zbytek po zastavení (test 17: 4,03 ml)
 #define DISP_DILUTION          0.5f     // ředění na jedno vytlačení
@@ -179,10 +179,8 @@
 // Fáze 1a (předvytlačení): první tlačení se ukončí dřív, aby doplnění
 // vzduchu nepadlo těsně před práh. Fáze 1b pak dotlačí od čerstvě plné
 // stříkačky jako iterace (od q <= 0,80 do stopu 2,9-3,9 ml vzduchu, 26 tlačení
-// běhů 21. 12.). L1 >= 1,5 pF: hladina už pod SHLD2 (25ml lahvička nad
-// stíněním dává malé L a náhodný podíl).
-#define LVL_PRE_Q_MAX        0.80f      // předstop: okno L3/L1 <= 0,80 ...
-#define LVL_PRE_L1_MIN       1.5f       // ... a okno L1 >= 1,5 pF
+// běhů 21. 12.; 25 ml: plató >= 0,877).
+#define LVL_PRE_Q_MAX        0.80f      // předstop: okno L3/L1 <= 0,80
 // Pojistka po doplnění vzduchu: hladina mohla během uzavření dosáhnout cíle
 // (běh 14:35, Fáze 1: koš 0,35 při doplnění). První koš po znovuotevření
 // s L3/L1 <= 0,30 zastaví hned (při běžném stopu je poslední koš 0,29-0,32).

@@ -116,7 +116,7 @@ LevelResult LevelDetector::window() {
     if (w3_ <= LVL_STOP_Q_MAX * w1_) {
         return LVL_STOP_RATIO;
     }
-    if (preStop_ && w1_ >= LVL_PRE_L1_MIN && w3_ <= LVL_PRE_Q_MAX * w1_) {
+    if (preStop_ && w3_ <= LVL_PRE_Q_MAX * w1_) {
         return LVL_PRE_STOP;
     }
     if (!armed_) {
