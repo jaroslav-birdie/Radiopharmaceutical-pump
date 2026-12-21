@@ -330,6 +330,12 @@ dosedací plochy dna (= vnější dno lahvičky):
   Podle nové přímky 9,14 mm = **4,76 ml**. Cíl 4,0 ml = **8,0 mm** → r ≈ 0,44–0,50.
   **Cílový zbytek 4,0 ml (obsluha 21. 12.)** → test 16 (`tools/level_stop/TEST16.md`):
   r = 0,47, 5× 10 ml, pauzy zkrácené jako v produkci.
+  **Výsledek testu 16** (`tools/level_stop/ANALYZA_TEST16.md`): **8,64 ± 0,15 mm**
+  (8,5–8,9, ≈ 4,43 ml), o 0,64 mm nad cílem; zrychlení výsledek nezhoršilo.
+  Dnešní sklon jen ≈ 5 mm / r (test 14: ≈ 8,6) – **posun mezi dny je hlavní
+  chyba** (v rámci dne ±0,15 mm). Test 17: **r = 0,37** (předpověď 7,9–8,2 mm).
+  ⚠️ Produkční šablona `L3 ≤ 0,65 × max` by zasáhla dřív než podíl
+  (L3/max při stopu 0,57–0,59) → při převodu snížit nebo jen zápis.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
