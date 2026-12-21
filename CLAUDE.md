@@ -91,46 +91,28 @@ Výchozí stav musí být vždy fyzicky zajištěn obsluhou před stiskem START.
 množstvím náplně, ne geometrií. Poloha snímací elektrody (kritická hladina) i kalibrační
 postup jsou tedy pro obě varianty identické.
 
-### Výška hladiny v penicilince (změřeno)
+### Výška hladiny v penicilince (změřeno 21. 12., platí pro obě lahvičky)
 
-Výška hladiny měřená od **vnějšího dna** lahvičky (= dosedací plocha ve
-studni) v závislosti na objemu kapaliny. Lahvička je přísně válcová.
-
-| Objem [ml] | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Výška [mm] | 3,5 | 5,5 | 7,0 | 8,5 | 10,0 | 11,5 | 13,0 | 14,5 | 16,0 | 17,5 |
-
-- Od 2 ml **lineární**: `h [mm] = 2,5 + 1,5 · V [ml]`, tedy
-  `V [ml] = (h − 2,5) / 1,5` → **1,5 mm/ml ≈ 0,67 ml/mm**
-  (vnitřní průřez ≈ 6,7 cm², vnitřní průměr ≈ 29 mm).
-- Pod 2 ml přechází do tvaru dna (1. ml = 3,5 mm místo 4,0 mm podle přímky).
-- Stejná přímka platí i pro **10–20 ml** (válcová lahvička): 20 ml ≈ 32,5 mm.
-- Výšky elektrod ve studni se proto počítají přímo od dosedací plochy dna,
-  bez korekce na tloušťku skla (ta je v přímce už obsažená).
-- **Zbytkový objem po zastavení** (hladina na spodní hraně horního prstence,
-  viz kritérium C3/C1) = `(h_spodní hrana CIN3 − 2,5) / 1,5` ml.
-- **Mezera mezi prstenci 4 mm ≈ 2,7 ml** roztoku, prstenec 2 mm ≈ 1,3 ml.
-
-### Lahvička 177Lu-Lutathera (měřeno 21. 12.)
-
-Tabulka výše platí pro lahvičku **177Lu-PSMA** (téměř rovné dno). Testy
-s lahvičkou **177Lu-Lutathera** (vypouklé dno) mají jinou závislost:
+Výška hladiny od **vnějšího dna** lahvičky (= dosedací plocha ve studni).
+Lahvičky **177Lu-PSMA** i **177Lu-Lutathera** mají po přeměření stejnou
+závislost:
 
 | Objem [ml] | 2 | 4 | 6 | 8 | 10 |
 |---|---|---|---|---|---|
-| Výška [mm] | 5,0 | 8,0 | 11,0 | 14,5 | 18,0 |
+| Výška [mm] | 5,0 | 8,0 | 11,0 | 14,0 | 17,0 |
 
-- **Platí `h [mm] = 2,0 + 1,5 · V [ml]`**, tedy `V = (h − 2,0) / 1,5`
-  (rozhodnutí obsluhy 21. 12.; odchylky 8 a 10 ml = chyba odečtu kvůli
-  smáčení stěn). Stejné stoupání jako PSMA, přímka o 0,5 mm níž.
-  Pod 2 ml vypouklé dno, neměřitelné.
-- Zbytek objemu se kvůli smáčení stěn měří špatně → **vyhodnocovat výšku**.
-  (Předběžné měření 21. 12.: 2 / 3 / 4 / 6 ml → 5,5 / 6,5 / 7,5 / 10,5 mm.)
-- Zastavení se řídí **výškou** (prstence jsou pevně ve studni) → stejná výška
-  dá u obou lahviček **jiný zbytek objemu** (např. 8,0 mm: Lutathera 4,0 ml,
-  PSMA ≈ 3,7 ml).
-- Test 15 (9,14 mm) s lahvičkou Lutathera = **4,76 ml** (měřený zbytek 5,5 ml
-  zkreslený smáčením). Cíl 4,0 ml = **8,0 mm** → práh r ≈ 0,44–0,50.
+- **`h [mm] = 2,0 + 1,5 · V [ml]`**, tedy **`V [ml] = (h − 2,0) / 1,5`**
+  → 1,5 mm/ml ≈ 0,67 ml/mm (vnitřní průřez ≈ 6,7 cm², průměr ≈ 29 mm).
+  Pod 2 ml tvar dna, neměřitelné. Pro 20 ml ≈ 32 mm.
+- Lutathera má vypouklé dno, PSMA téměř rovné – na přímce nad 2 ml se to
+  neprojevilo. Měřené odchylky (Lutathera 8 ml 14,5 / 10 ml 18 mm) = chyba
+  odečtu kvůli smáčení stěn.
+- **Zbytek objemu se kvůli smáčení stěn měří špatně → vyhodnocovat výšku**
+  a objem počítat z přímky.
+- ⚠️ Starší tabulka (do 21. 12.) měla `h = 2,5 + 1,5 · V` → všechny objemy
+  v poznámkách k testům 5–15 jsou o **0,33 ml podhodnocené** (např. testy
+  9–12: 8,65 mm = 4,43 ml, ne 4,1 ml; test 15: 9,14 mm = 4,76 ml).
+- **Mezera mezi prstenci 3 mm ≈ 2,0 ml** roztoku, prstenec 3 mm ≈ 2,0 ml.
 
 ### Měřicí studna (test 6)
 
@@ -139,10 +121,11 @@ dosedací plochy dna (= vnější dno lahvičky):
 
 | Prvek | Výška | Objem v lahvičce |
 |---|---|---|
-| spodní prstenec (CIN1) | 5,5 – 8,5 mm | 2,0 – 4,0 ml |
-| mezera | 8,5 – 11,5 mm | 4,0 – 6,0 ml (2,0 ml) |
-| horní prstenec (CIN3) | 11,5 – 14,5 mm | 6,0 – 8,0 ml |
-| **zastavení** (spodní hrana horního prstence) | **11,5 mm** | **R = 6,0 ml** |
+| spodní prstenec (CIN1) | 5,5 – 8,5 mm | 2,3 – 4,3 ml |
+| mezera | 8,5 – 11,5 mm | 4,3 – 6,3 ml (2,0 ml) |
+| horní prstenec (CIN3) | 11,5 – 14,5 mm | 6,3 – 8,3 ml |
+
+(objemy podle `V = (h − 2,0) / 1,5`)
 
 - Při zdvojování (přidat R v každém cyklu) to je 6 ml roztoku na cyklus,
   54 ml za 9 iterací – `VOL_SAL_TOTAL_ML` / `VOL_SAL_ITER_ML` v `config.h`
@@ -341,9 +324,10 @@ dosedací plochy dna (= vnější dno lahvičky):
   film; inkoust film tvoří a zpožďuje pokles signálu nad hladinou (vysvětluje
   běhy s inkoustem 26. 11.). Výsledky s inkoustem pro provoz neplatí.
   **Test 15** (21. 12., `tools/level_stop/ANALYZA_TEST15.md`): pevně r = 0,57,
-  5× 10 ml + 3× 7 ml → **9,14 ± 0,14 mm (8,95–9,34), zbytek ≈ 4,4 ml**,
+  5× 10 ml + 3× 7 ml → **9,14 ± 0,14 mm (8,95–9,34)**,
   nezávisle na náplni; o 0,45 mm výš než předpověď z testu 14 (posun mezi
   dny). Šum v klidu 3× nižší než v testu 14. Šablona 0,65 nikde nepředběhla podíl.
+  Podle nové přímky 9,14 mm = **4,76 ml**. Cíl 4,0 ml = **8,0 mm** → r ≈ 0,44–0,50.
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
