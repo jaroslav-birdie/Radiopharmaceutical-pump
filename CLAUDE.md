@@ -336,6 +336,9 @@ dosedací plochy dna (= vnější dno lahvičky):
   chyba** (v rámci dne ±0,15 mm). Test 17: **r = 0,37** (předpověď 7,9–8,2 mm).
   ⚠️ Produkční šablona `L3 ≤ 0,65 × max` by zasáhla dřív než podíl
   (L3/max při stopu 0,57–0,59) → při převodu snížit nebo jen zápis.
+  **Test 17** (r = 0,37, log nedochován, `ANALYZA_TEST17.md`): 8,64 ± 0,22 mm –
+  **stejně jako r = 0,47** → dnes hladina pod ≈ 8,5 mm neklesá; podezření na
+  hrot jehly výš než v testu 14 (ověřit hloubku jehel, vzduch v hadičce).
 - **Papírová samolepka na ~60 % obvodu, natočení lahvičky náhodné.**
   Prstence (téměř celý obvod) vidí vždy podobný podíl samolepky a v C3/C1
   se vliv vykrátí – v testu 6 (náhodné vkládání) plató C3/C1 0,54–0,57,
