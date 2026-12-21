@@ -5,6 +5,7 @@
 #include "servo_valve.h"
 #include "stepper.h"
 #include "capacitive.h"
+#include "pressure.h"
 #include "level_detector.h"
 #include "display.h"
 #include "keyboard.h"
@@ -100,9 +101,11 @@ private:
     bool takeConfirm();                  // Enter nebo tlačítko START
     bool confirmed(const __FlashStringHelper *prompt);   // výzva + čekání na Enter
     void sayPrefix();                    // "# [Faze 1] " / "# [Iterace i/N] "
+    void sayTag();                       // "[Faze 1a] " / "[Iterace i/N] "
     void announceState(State prev);      // název stavu, v krokovacím režimu výzva
-    void printStatus();
-    void logSample();                    // zápis vzorku pro přehrání (SAMPLE_LOG)                  // příkaz '?'
+    void printStatus();                  // příkaz '?'
+    void printPressure();
+    void logSample();                    // zápis vzorku pro přehrání (SAMPLE_LOG)
     void refreshDisplay();
     bool motorsBusy() const;             // motor jede (ne pauza) - nekreslit text
     void setActivity(Activity a);        // poslední řádek OLED
@@ -130,6 +133,7 @@ private:
     StepperMotor airSyr_;
     StepperMotor salSyr_;
     CapSensor    cap_;
+    PressureSensor press_;
     LevelDetector lvl_;
     PumpDisplay  disp_;
     Keyboard     kb_;

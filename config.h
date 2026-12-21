@@ -39,12 +39,21 @@
 #define PIN_SERVO_AIR     10    // OC1B
 
 // === PINY – KLÁVESNICE (5 tlačítek, HW zatím nepřipojen; funkci supluje Serial) ===
-#define PIN_KEY_10ML     11
-#define PIN_KEY_20ML     12
+// Společný vodič tlačítek přímo na GND. Klávesy 10 ml a "20 ml" sdílí
+// analogový vstup A2 (interní pull-up ~35 kOhm): "20 ml" přímo na GND,
+// 10 ml přes KEY_LADDER_R_10ML na GND. STOP a PAUSE mají vlastní piny.
+#define PIN_KEY_LADDER   A2   // 10 ml + "20 ml" (dělič)
 #define PIN_KEY_START    13
 #define PIN_KEY_STOP     A0   // nouzový STOP – 2. stupeň
 #define PIN_KEY_PAUSE    A1   // PAUSE/PLAY – 1. stupeň
-#define PIN_KEY_COMMON   A2   // společná zem tlačítek (výstup LOW)
+// Úrovně ADC děliče: 10 kOhm proti pull-upu 20-50 kOhm = 170-340 LSB
+#define KEY_ADC_20ML_MAX     80     // pod touto hodnotou = "20 ml" (zkrat na GND)
+#define KEY_ADC_10ML_MAX    600     // mezi = 10 ml, nad = nic stisknuto
+#define KEY_ADC_MS          10UL    // perioda analogRead (~0,11 ms blokuje)
+
+// === PINY – TLAKOVÝ MODUL HX710B (SCK + DOUT, není I2C) ===
+#define PIN_PRESS_SCK    11
+#define PIN_PRESS_DOUT   12
 
 // === PINY – I2C (fixní pro Uno): A4 = SDA, A5 = SCL (OLED + FDC1004) ===
 
@@ -92,7 +101,7 @@
 #define PRECOMP_SPEED_FACTOR   1        // předtlak = rychlost tlačení (obsluha 21. 12., dřív 4)
 #define SAL_SPEED_FACTOR       3        // dávka roztoku do lahvičky (odvzdušněna přes filtr)
                                         // Tlačení k pacientovi zůstává vždy 1 ml / FLOW_S_PER_ML s (detekce).
-#define SAMPLE_LOG             1        // 1 = zápis vzorků při tlačení: cyklus;t_ms;faze;vzduch_ml;C1;0;C3
+#define SAMPLE_LOG             1        // 1 = zápis vzorků při tlačení: cyklus;t_ms;faze;vzduch_ml;C1;P_kPa;C3
                                         // (formát sketche level_stop, přehrání replay.cpp / lmode)
 #define LEVEL_MEASURE_PAUSE    0        // 1 = po každém zastavení čekat na Enter (měření výšky hladiny)
 
@@ -127,6 +136,17 @@
 #define DISP_RESIDUAL_DEC         4     // desetinná místa residual [%]
 #define DISP_PHYSIO_DEC           2     // desetinná místa physio_vol [ml]
 #define KEY_DEBOUNCE_MS         30UL    // odskok tlačítek
+
+// === TLAKOVÝ SENZOR (HX710B + MPS20N0040D, ve vzduchové větvi u lahvičky) ===
+// Zatím jen měření do logu (sloupec za C1 místo dřívější C2 = 0).
+#define PRESS_SCK_PULSES        27      // 27 pulzů = další převod diferenciální 40 Hz
+#define PRESS_DATA_BITS         24
+#define PRESS_TIMEOUT_MS       300UL    // bez dat déle = senzor chybí / porucha
+#define PRESS_RAW_SAT      8388000L     // |raw| nad tímto = saturace (+-2^23)
+// ODHAD (ověřit): +-20 mV = +-2^23 LSB (419 LSB/uV) x ~2,5 mV/kPa snímače.
+// Kalibrace stříkačkou (Boyle): uzavřený vzduch V0 stlačený na V1 dá
+// p = 101,3 x (V0/V1 - 1) kPa (V0 včetně hadičky k senzoru).
+#define PRESS_COUNTS_PER_KPA 1000000.0f
 
 // === KAPACITNÍ SENZOR FDC1004 ===
 #define FDC1004_ADDR          0x50

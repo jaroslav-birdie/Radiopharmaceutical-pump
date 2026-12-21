@@ -103,14 +103,14 @@ bounds = cycle_starts + [end_idx]
 
 SEG_PAT = [  # (nazev, regex zacatku)
     ("vyrovnání", r"Vyrovnani tlaku \(V-F\)"),
-    ("nasátí vzduchu", r"Nasati [\d.]+ ml vzduchu|DOPLNENI vzduchove"),
-    ("klid + kontrola", r"Klid \(vzduch S-V\)|===== TLACENI: kontrola"),
+    ("nasátí vzduchu", r"Nasati [\d.]+ ml vzduchu|DOPLNENI vzduch"),
+    ("klid + kontrola", r"Klid \(vzduch S-V\)|Klid: kontrola|===== TLACENI: kontrola|===== TLACENI do"),
     ("předtlak 3 ml", r"Predtlak [\d.]+ ml \(pacient"),
     ("tlačení k pacientovi", r"Pacient OTEVREN, detekce"),
     ("odtlakování", r"KRITICKA HLADINA|PREDVYTLACENI hotovo"),
     ("měření obsluhou", r">>> ZMER vysku"),
-    ("roztok 4,25 ml", r">>> \[Faze 1[ab]?\] Dalsi krok: PRIDANI|===== PRIDANI fyziolog"),
-    ("ustálení 5 s", r"Ustaleni po pridani"),
+    ("roztok 4,25 ml", r">>> \[Faze 1[ab]?\] Dalsi krok: PRIDANI|===== PRIDANI"),
+    ("ustálení 5 s", r"Ustaleni po (pridani|roztoku)"),
     ("plnění stříkačky", r"Naplneni strikacky"),
 ]
 SEG_COL = {
@@ -128,7 +128,7 @@ for c in range(len(bounds) - 1):
             if re.search(pat, txt) and (not marks or marks[-1][0] != name):
                 marks.append((name, events[k][0]))
                 break
-        if re.search(r"Strikacka prazdna", txt):
+        if re.search(r"Strikacka prazdna|Vzduch dosel", txt):
             marks.append(("doplnění vzduchu", events[k][0]))
         if re.search(r"Pacient znovu OTEVREN", txt):
             marks.append(("tlačení k pacientovi", events[k][0]))
@@ -370,7 +370,7 @@ air_push = []
 refills = []
 for c in range(len(bounds) - 1):
     refills.append(sum(1 for k in range(bounds[c], bounds[c + 1])
-                       if "Strikacka prazdna" in events[k][1]))
+                       if re.search(r"Strikacka prazdna|Vzduch dosel", events[k][1])))
 for i, s in enumerate(stops):
     first = 7.0 + 10.0 * refills[i]
     air_push.append(first - s[4])

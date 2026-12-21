@@ -29,7 +29,6 @@ enum LogMsg : uint8_t {
     LOG_LEVEL_LOW,           // C3/C1 v klidu nízko: hladina už pod horním prstencem
     LOG_LEVEL_FAULT,         // skok C1 - porucha snímání hladiny
     LOG_SENSOR_FAULT,        // FDC1004 neměří (zamrzlý / neodpovídá)
-    LOG_FIT_WARN,            // průběh nekopíruje šablonu (jen informace)
     LOG_MSG_COUNT
 };
 

@@ -22,11 +22,18 @@ static const char *const STATE_NAMES[ST_STATE_COUNT] PROGMEM = {
 };
 
 // Popisy kroků procesu pro výpis (krokovací režim, změna stavu).
-static const char SD_PUSH[]     PROGMEM = "TLACENI: kontrola lahvicky, predtlak, tlaceni do kriticke hladiny";
-static const char SD_RESUME[]   PROGMEM = "TLACENI pokracuje po doplneni vzduchu";
-static const char SD_EQUALIZE[] PROGMEM = "VYROVNANI tlaku lahvicky pres filtr";
-static const char SD_FILL[]     PROGMEM = "DOPLNENI vzduchove strikacky na plny objem";
-static const char SD_SALINE[]   PROGMEM = "PRIDANI fyziologickeho roztoku do lahvicky";
+static const char SD_PUSH[]     PROGMEM = "TLACENI do kriticke hladiny";
+static const char SD_RESUME[]   PROGMEM = "TLACENI po doplneni";
+static const char SD_EQUALIZE[] PROGMEM = "VYROVNANI tlaku";
+static const char SD_FILL[]     PROGMEM = "DOPLNENI vzduchu";
+static const char SD_SALINE[]   PROGMEM = "PRIDANI roztoku";
+
+// Texty použité víckrát - v PROGMEM jen jednou.
+#define FP(s) ((const __FlashStringHelper *)(s))
+static const char S_ML_AIR_SF[] PROGMEM = " ml vzduchu (S-F)";
+static const char S_FDC_NONE[] PROGMEM = "# *** FDC1004 neodpovida";
+static const char S_AIR_SYR[] PROGMEM = "  vzduch ve strikacce ";
+static const char S_ENTER[] PROGMEM = " Enter = pokracovat";
 
 static bool isProcessState(State s) {
     return s >= ST_P1_PUSH_AIR && s <= ST_ITER_ADD_SALINE;
@@ -70,12 +77,12 @@ static void sayVal(const __FlashStringHelper *label, float v, uint8_t digits) {
 // Na začátek logu mapu kanálů a prahy detekce - z každého logu je vidět,
 // s jakým firmwarem a prahy běh jel.
 static void printDetectConfig() {
-    Serial.print(F("# Detekce: spodni prstenec C1=CIN"));
+    Serial.print(F("# Detekce: spodni C1=CIN"));
     Serial.print(CH_LOWER_CIN);
-    Serial.print(F(", horni C3=CIN"));
+    Serial.print(F(" horni C3=CIN"));
     Serial.print(CH_UPPER_CIN);
     sayVal(F(" | stop L3/L1<="), LVL_STOP_Q_MAX, 2);
-    sayVal(F(" sablona L3/max<="), LVL_STOP_C3_FRAC, 2);
+    sayVal(F(" sabl. L3/max<="), LVL_STOP_C3_FRAC, 2);
     sayVal(F(" start L3/L1>="), LVL_START_Q_MIN, 2);
     Serial.println();
 }
@@ -148,8 +155,9 @@ void PumpController::begin() {
                   SAL_DIR_PUSH_LEVEL);
 
     if (!cap_.begin()) {
-        Serial.println(F("# *** FDC1004 neodpovida"));
+        Serial.println(FP(S_FDC_NONE));
     }
+    press_.begin();
     disp_.begin();
     kb_.begin();
     enc_.begin();
@@ -212,6 +220,7 @@ void PumpController::update() {
     updateIndicator();
     cap_.update();
     sampleFresh_ = cap_.takeSample();
+    press_.update();
     kb_.update();
     enc_.update();
     ser_.update();
@@ -315,10 +324,11 @@ void PumpController::announceState(State prev) {
         setActivity(ACT_WAIT_USER);
         ser_.flush();
         Serial.print(F(">>> "));
-        Serial.print(iter_ == 0 ? (preDone_ ? F("[Faze 1b] ") : F("[Faze 1a] ")) : iter_ > ITER_COUNT ? F("[Zaverecne vytlaceni] ") : F("[Iterace] "));
+        sayTag();
         Serial.print(F("Dalsi krok: "));
         Serial.print((const __FlashStringHelper *)desc);
-        Serial.println(F(". Enter = pokracovat"));
+        Serial.print('.');
+        Serial.println(FP(S_ENTER));
     } else {
         sayPrefix();
         Serial.print(F("===== "));
@@ -327,12 +337,17 @@ void PumpController::announceState(State prev) {
 }
 
 void PumpController::sayPrefix() {
+    Serial.print(F("# "));
+    sayTag();
+}
+
+void PumpController::sayTag() {
     if (iter_ == 0) {
-        Serial.print(preDone_ ? F("# [Faze 1b] ") : F("# [Faze 1a] "));
+        Serial.print(preDone_ ? F("[Faze 1b] ") : F("[Faze 1a] "));
     } else if (iter_ > ITER_COUNT) {
-        Serial.print(F("# [Zaverecne vytlaceni] "));
+        Serial.print(F("[Zaverecne vytlaceni] "));
     } else {
-        Serial.print(F("# [Iterace "));
+        Serial.print(F("[Iterace "));
         Serial.print(iter_);
         Serial.print('/');
         Serial.print((uint8_t)ITER_COUNT);
@@ -355,7 +370,7 @@ bool PumpController::confirmed(const __FlashStringHelper *prompt) {
         ser_.flush();
         Serial.print(F(">>> "));
         Serial.print(prompt);
-        Serial.println(F(" Enter = pokracovat"));
+        Serial.println(FP(S_ENTER));
         promptShown_ = true;
     }
     if (takeConfirm()) {
@@ -374,7 +389,8 @@ void PumpController::printStatus() {
     Serial.print(F(", krok ")); Serial.print(phase_);
     Serial.print(F(")  iterace ")); Serial.print(iter_);
     Serial.print('/'); Serial.println((uint8_t)ITER_COUNT);
-    sayVal(F("#   vzduch ve strikacce "), airMl_, 1);
+    Serial.print('#');
+    sayVal(FP(S_AIR_SYR), airMl_, 1);
     sayVal(F(" ml, roztok "), salMl_, 1);
     Serial.println(F(" ml"));
     sayVal(F("#   C1="), cap_.lowerPf(), 3);
@@ -383,6 +399,7 @@ void PumpController::printStatus() {
     sayVal(F(" C3="), cap_.dryUpper(), 3);
     Serial.print(F("  detekce ")); Serial.print(lvlFeed_ ? F("BEZI") : F("stoji"));
     Serial.print(F("  krokovani ")); Serial.println(stepMode_ ? F("ZAP") : F("VYP"));
+    printPressure();
 }
 
 void PumpController::safeValves() {
@@ -451,7 +468,7 @@ void PumpController::pauseSystem() {
     savedActivity_ = activity_;
     setActivity(ACT_PAUSED);
     logEvent(LOG_PAUSED);
-    Serial.println(F(">>> PAUZA: p = pokracovat, x = STOP"));
+    Serial.println(F(">>> PAUZA: p = dal, x = STOP"));
     state_ = ST_PAUSED;
     dispDirty_ = true;
 }
@@ -502,11 +519,11 @@ void PumpController::finishAirMove(bool push) {
     }
 }
 
-// Detektor dostává vzorky jen s otevřeným pacientem - i v pauze, protože
 // Zápis vzorku ve formátu sketche level_stop (cyklus;t_ms;faze;vzduch;C1;C2;C3),
 // aby se běh dal přehrát (replay.cpp, lmode). Fáze: 'w' tlačení a 'p' pacient
 // otevřen bez motoru (detektor dostává vzorky), 'k' klid před tlačením,
-// 'r' předtlak, 'e' ostatní (ventily, doplnění). C2 = 0 (svislá odebrána).
+// 'r' předtlak, 'e' ostatní (ventily, doplnění). Místo C2 (svislá elektroda
+// odebrána) tlak v kPa; bez tlakového modulu "nan".
 void PumpController::logSample() {
     if (!SAMPLE_LOG || !sampleFresh_ || logCycle_ == 0) {
         return;
@@ -523,10 +540,28 @@ void PumpController::logSample() {
     Serial.print(millis() - logT0_); Serial.print(';');
     Serial.print(ph); Serial.print(';');
     Serial.print(air, 2); Serial.print(F(";"));
-    Serial.print(cap_.lowerPf(), 4); Serial.print(F(";0;"));
+    Serial.print(cap_.lowerPf(), 4); Serial.print(';');
+    if (press_.present()) {
+        Serial.print(press_.kPa(), 2);
+    } else {
+        Serial.print(F("nan"));
+    }
+    Serial.print(';');
     Serial.println(cap_.upperPf(), 4);
 }
 
+// Tlak vůči nule z kalibrace a surová hodnota (saturace, ověření měřítka).
+void PumpController::printPressure() {
+    if (!press_.present()) {
+        Serial.println(F("# tlak: modul neodpovida"));
+        return;
+    }
+    sayVal(F("# tlak "), press_.kPa(), 2);
+    sayVal(F(" kPa raw "), (float)press_.raw(), 0);   // saturace = +-8388607
+    Serial.println();
+}
+
+// Detektor dostává vzorky jen s otevřeným pacientem - i v pauze, protože
 // hladina se může hýbat i se stojícím motorem (zbytkový přetlak).
 void PumpController::serviceLevel() {
     if (!lvlFeed_ || !sampleFresh_) {
@@ -540,13 +575,9 @@ void PumpController::serviceLevel() {
     uint8_t fit = lvl_.fitFlags();
     if (fit & ~fitLogged_) {
         fitLogged_ |= fit;
-        logEvent(LOG_FIT_WARN);          // jen informace, nezastavuje
-        sayPrefix();
-        Serial.print(F("Mimo sablonu (info):"));
-        if (fit & LVL_FIT_C1_EARLY) Serial.print(F(" C1 klesa predcasne"));
-        if (fit & LVL_FIT_NO_RISE)  Serial.print(F(" C1-C3 neroste"));
-        if (fit & LVL_FIT_MAX_OFF)  Serial.print(F(" max mimo plato"));
-        Serial.println();
+        sayPrefix();                     // jen informace, nezastavuje
+        Serial.print(F("Mimo sablonu "));   // příznaky LVL_FIT_* (level_detector.h)
+        Serial.println(fit);
     }
     if (r != LVL_NONE) {
         onLevelResult(r);
@@ -583,7 +614,7 @@ void PumpController::onLevelResult(LevelResult r) {
     if (lvl_.maxC3() > 0.0f) {           // maximum existuje až s plným oknem
         sayVal(F("  L3/max="), lvl_.winC3() / lvl_.maxC3(), 3);
     }
-    sayVal(F("  vzduch ve strikacce "), airMl_, 1);
+    sayVal(FP(S_AIR_SYR), airMl_, 1);
     Serial.println(F(" ml"));
     if (r == LVL_FAULT_STEP) {
         logEvent(LOG_LEVEL_FAULT);
@@ -605,8 +636,8 @@ void PumpController::onLevelResult(LevelResult r) {
 }
 
 void PumpController::sensorFault() {
-    Serial.println(cap_.present() ? F("# *** FDC1004 nemeri - zkontroluj konektory elektrod")
-                                  : F("# *** FDC1004 neodpovida (I2C)"));
+    Serial.println(cap_.present() ? F("# *** FDC1004 nemeri - konektory")
+                                  : FP(S_FDC_NONE));
     logEvent(LOG_SENSOR_FAULT);
     enterError(true);
 }
@@ -646,7 +677,7 @@ void PumpController::handleError() {
     if (errResume_ == ST_ERROR || !valvesSettled()) {
         return;
     }
-    if (!confirmed(F("CHYBA - pacient UZAVREN. Zkontroluj studnu, lahvicku a konektory."))) {
+    if (!confirmed(F("CHYBA, pacient UZAVREN. Zkontroluj studnu a konektory."))) {
         return;
     }
     if (errSensor_ && !cap_.begin()) {   // motory stojí, pacient izolován
@@ -654,7 +685,7 @@ void PumpController::handleError() {
         return;                          // výzva se zopakuje
     }
     retryPush_ = (errResume_ != ST_CALIBRATING);
-    Serial.println(F("# Pokracovani po chybe: tlaceni znovu od klidu"));
+    Serial.println(F("# Pokracovani po chybe"));
     changeState(errResume_);
 }
 
@@ -702,7 +733,7 @@ void PumpController::restStartCheck() {
         retryPush_ = false;
         if (l3 <= LVL_STOP_Q_MAX * l1) {
             sayPrefix();
-            Serial.println(F("Hladina uz na kriticke urovni - tlaceni se vynechava"));
+            Serial.println(F("Hladina uz kriticka - bez tlaceni"));
             logEvent(LOG_CRITICAL_LEVEL);
             pushesDone_++;
             setActivity(ACT_EQUALIZE);
@@ -711,7 +742,7 @@ void PumpController::restStartCheck() {
         }
     } else if (l3 < LVL_START_Q_MIN * l1) {
         sayPrefix();
-        Serial.print(F("Hladina POD hornim prstencem (L3/L1 < "));
+        Serial.print(F("Hladina POD prstencem (L3/L1<"));
         Serial.print(LVL_START_Q_MIN, 2);
         Serial.println(F(")"));
         logEvent(LOG_LEVEL_LOW);
@@ -720,7 +751,7 @@ void PumpController::restStartCheck() {
     }
     float pre = precompMl();
     sayPrefix();
-    Serial.print(F("Lahvicka OK. Predtlak "));
+    Serial.print(F("Predtlak "));
     Serial.print(pre, 2);
     Serial.println(F(" ml (pacient uzavren)"));
     setActivity(ACT_PRESSURIZE);
@@ -739,7 +770,7 @@ void PumpController::handleInit() {
         setActivity(ACT_VALVE);
         return;
     }
-    if (confirmed(F("PRIPRAVA: ventily, strikacky (vzduch PLNA 10 ml). Studna PRAZDNA, bez lahvicky."))) {
+    if (confirmed(F("PRIPRAVA: ventily, strikacky (vzduch 10 ml), studna PRAZDNA."))) {
         logEvent(LOG_WAIT_READY);
         changeState(ST_WAIT_READY);
     }
@@ -748,7 +779,7 @@ void PumpController::handleInit() {
 // START (Enter) spustí kalibraci. Objem lahvičky se nezadává - na řízení
 // nemá vliv (tlačení ukončuje detekce hladiny, dávky roztoku jsou pevné).
 void PumpController::handleWaitReady() {
-    if (confirmed(F("KALIBRACE - studna PRAZDNA (bez lahvicky)."))) {
+    if (confirmed(F("KALIBRACE, studna PRAZDNA."))) {
         enableSteppers();             // od START platí ENABLED po celý proces (i PAUSE)
         logEvent(LOG_CALIBRATING);
         changeState(ST_CALIBRATING);
@@ -768,6 +799,7 @@ void PumpController::handleCalibrating() {
         Serial.print(CALIBRATION_MS / 1000);
         Serial.println(F(" s, nesahat"));
         cap_.startCalibration();
+        press_.startTare();              // lahvička ještě není: jehla v atmosféře
         phase_ = 1;
     } else if (phase_ == 1) {
         if (!cap_.calibrating()) {
@@ -775,6 +807,8 @@ void PumpController::handleCalibrating() {
             sayVal(F("# suche hodnoty: C1="), cap_.dryLower(), 3);
             sayVal(F(" C3="), cap_.dryUpper(), 3);
             Serial.println(F(" pF"));
+            press_.finishTare();
+            printPressure();
             phase_ = 2;
         }
     } else {
@@ -783,7 +817,7 @@ void PumpController::handleCalibrating() {
         } else if (inputPressed(KEY_20ML)) {
             setVial(DISP_VIAL_ML_LARGE);
         }
-        if (confirmed(F("VLOZ LAHVICKU s jehlami do studny a zadej napln: 10 nebo 25 + Enter."))) {
+        if (confirmed(F("VLOZ LAHVICKU, napln 10 nebo 25 + Enter."))) {
             int16_t n = ser_.takeNumber();
             if (n == (int16_t)DISP_VIAL_ML_LARGE) {
                 setVial(DISP_VIAL_ML_LARGE);
@@ -791,12 +825,12 @@ void PumpController::handleCalibrating() {
                 setVial(DISP_VIAL_ML);
             }
             if (vialMl_ <= 0.0f) {       // volba je povinná - výzva se zopakuje
-                Serial.println(F("# *** Napln nezvolena - napis 10 nebo 25"));
+                Serial.println(F("# *** Napis 10 nebo 25"));
                 return;
             }
             Serial.print(F("# Napln lahvicky "));
             Serial.print(vialMl_, 0);
-            Serial.println(F(" ml (jen displej)"));
+            Serial.println(F(" ml"));
             changeState(ST_P1_PUSH_AIR);
         }
     }
@@ -838,7 +872,7 @@ void PumpController::handlePushAir(bool phase1) {
                 logCycle_++;             // nové tlačení = nový cyklus v zápisu vzorků
                 logT0_ = millis();
                 sayPrefix();
-                Serial.println(F("Klid (vzduch S-V): kontrola lahvicky"));
+                Serial.println(F("Klid: kontrola lahvicky"));
                 phase_ = PP_REST;
             }
             break;
@@ -846,7 +880,7 @@ void PumpController::handlePushAir(bool phase1) {
             restStartCheck();
             break;
         case PP_VIAL_WAIT:
-            if (confirmed(F("Lahvicka CHYBI / prazdna - vloz ji."))) {
+            if (confirmed(F("Lahvicka CHYBI - vloz ji."))) {
                 setActivity(ACT_LEVEL_CHECK);
                 restSumC1_ = restSumC3_ = 0.0f;
                 restN_ = 0;
@@ -874,7 +908,7 @@ void PumpController::handlePushAir(bool phase1) {
                 patientValve_.moveTo(angles_.patientOpen);
                 lvlFeed_ = true;
                 sayPrefix();
-                Serial.println(F("Pacient OTEVREN, detekce bezi"));
+                Serial.println(F("Pacient OTEVREN, detekce"));
                 phaseT_ = millis();
                 phase_ = PP_OPEN_WAIT;
             }
@@ -911,7 +945,7 @@ void PumpController::handlePushAir(bool phase1) {
                     // Motory zůstávají ENABLED (drží polohu) - DISABLE je
                     // vyhrazeno jen pro ST_COMPLETE a ST_EMERGENCY_STOP.
                     safeValves();
-                    Serial.println(F("# *** Limit doplneni vzduchu - mozna netesnost"));
+                    Serial.println(F("# *** Limit doplneni vzduchu"));
                     logEvent(LOG_ALARM_EXCESS_AIR);
                     changeState(ST_ALARM_EXCESS_AIR);
                 } else {
@@ -920,7 +954,7 @@ void PumpController::handlePushAir(bool phase1) {
                     lvlFeed_ = false;
                     lvl_.flowBreak();
                     sayPrefix();
-                    Serial.print(F("Strikacka prazdna - pacient UZAVREN, doplneni "));
+                    Serial.print(F("Vzduch dosel, pacient UZAVREN, doplneni "));
                     Serial.print(refills_); Serial.print('/'); Serial.print(maxRefills);
                     Serial.println(F(" (lahvicka pod tlakem)"));
                     setActivity(ACT_VALVE);
@@ -955,7 +989,7 @@ void PumpController::handlePushAir(bool phase1) {
             }
             break;
         case PP_MEASURE:                 // pacient izolován, lahvička odtlakována
-            if (confirmed(F("ZMER vysku hladiny (napis mm, napr. 8.7)."))) {
+            if (confirmed(F("ZMER vysku hladiny v mm."))) {
                 phase_ = PP_AFTER_VENT;
             }
             break;
@@ -998,7 +1032,7 @@ void PumpController::finalAirFill() {
         }
         sayPrefix();
         sayVal(F("Naplneni strikacky "), target, 1);
-        Serial.println(F(" ml vzduchu (S-F)"));
+        Serial.println(FP(S_ML_AIR_SF));
         logEvent(LOG_AIR_FILL);
         airSyr_.startMove(target, false, AIR_FILL_SPEED_FACTOR);
         phase_ = PP_FINAL_FILL;
@@ -1056,7 +1090,7 @@ void PumpController::handleFillAir(bool phase1) {
             }
             sayPrefix();
             sayVal(F("Nasati "), target, 1);
-            Serial.println(F(" ml vzduchu (S-F)"));
+            Serial.println(FP(S_ML_AIR_SF));
             logEvent(LOG_AIR_FILL);
             dispDirty_ = true;
             refreshDisplay();            // překreslit, dokud motor stojí
@@ -1100,7 +1134,7 @@ void PumpController::handleAddSaline() {
             }
             sayPrefix();
             sayVal(F("Pridani "), VOL_SAL_ITER_ML, 2);
-            sayVal(F(" ml roztoku, ve strikacce zbyde "), salMl_ - VOL_SAL_ITER_ML, 1);
+            sayVal(F(" ml roztoku, zbyde "), salMl_ - VOL_SAL_ITER_ML, 1);
             Serial.println(F(" ml"));
             setActivity(ACT_PHYSIO);
             logEvent(LOG_SALINE_PUSH);
@@ -1114,7 +1148,7 @@ void PumpController::handleAddSaline() {
                 salMl_ -= salSyr_.movedMl();
                 dispDirty_ = true;
                 sayPrefix();
-                Serial.println(F("Ustaleni po pridani roztoku 5 s"));
+                Serial.println(F("Ustaleni po roztoku"));
                 setActivity(ACT_SETTLE);
                 phaseT_ = millis();
                 phase_ = 2;
@@ -1134,7 +1168,7 @@ void PumpController::handleAddSaline() {
                 if (state_ == ST_P1_ADD_SALINE && stepMode_) {
                     // Fáze 1 potvrzena krok po kroku, iterace běží samy
                     stepMode_ = false;
-                    Serial.println(F("# Iterace bezi automaticky (k = krokovani)"));
+                    Serial.println(F("# Iterace bezi samy"));
                 }
                 changeState(ST_ITER_EQUALIZE);
             }

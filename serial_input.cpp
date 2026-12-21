@@ -1,8 +1,7 @@
 #include "serial_input.h"
 
 void SerialInput::begin() {
-    Serial.println(F("# Ovladani: Enter = potvrdit | k = krokovani | ? = stav |"));
-    Serial.println(F("#   p = PAUSE/PLAY | x = nouzovy STOP"));
+    Serial.println(F("# Enter, 10/25, k krokovani, ? stav, p pauza, x STOP"));
 }
 
 void SerialInput::update() {
