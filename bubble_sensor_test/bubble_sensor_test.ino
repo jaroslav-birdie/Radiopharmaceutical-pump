@@ -14,20 +14,22 @@
 //  ZAPOJENÍ:
 //    červený  +5 V                    -> 5V
 //    černý    GND                     -> GND
-//    žlutý    HIGH = kapalina         -> D11 (kanál A)
-//             + rezistor 10 kOhm z D11 na GND (pull-down, NUTNÝ)
+//    žlutý    HIGH = kapalina         -> D11 (kanál A, interní pull-up)
 //    zelený   LOW  = kapalina         -> D12 (kanál B, interní pull-up)
+//    Žádné externí rezistory: s 10 kOhm z D11 na GND hlásil žlutý
+//    v kapalině vzduch (22. 12.) – výstup nejspíš jen stahuje k zemi
+//    (otevřený kolektor), HIGH dodá až pull-up. Ověřit multimetrem.
 //    hnědý    signál autotestu        -> ZATÍM NEPŘIPOJOVAT (směr a
 //             význam neznámé; nejdřív změřit multimetrem proti GND)
 //  Režim jen kanálu A: příkaz 'd' (nebo DUAL_DEFAULT 0).
 //
-//  PROČ DVA KANÁLY A PROČ PULL-DOWN: výstupy jsou doplňkové (A = not B),
-//  každý trvalý stav "A == B" je NESOULAD = porucha vodiče nebo napájení.
-//  Utržený vodič se musí na OBOU kanálech číst jako VZDUCH: žlutý
-//  (H = kapalina) proto drží dole externí pull-down, zelený (L = kapalina)
-//  nahoře interní pull-up. S pull-upem i na žlutém by se jeho utržení
-//  v plné hadičce četlo jako kapalina a projevilo by se až s bublinou
-//  (ověřeno 22. 12.: odpojený žlutý v plné hadičce bez nesouladu).
+//  PROČ DVA KANÁLY: výstupy jsou doplňkové (A = not B), každý trvalý
+//  stav "A == B" je NESOULAD = porucha vodiče nebo napájení.
+//  Utržený ZELENÝ se čte jako vzduch (bezpečné) – v plné hadičce hned
+//  NESOULAD. Utržený ŽLUTÝ se čte jako kapalina: v plné hadičce se
+//  neprojeví (ověřeno 22. 12.), až s prvním vzduchem (NESOULAD) –
+//  vzduch tedy zachytí zelený kanál vždy. Žlutý se ověří při každém
+//  startu: suchá hadička musí dát A=0 (výstup aktivně stahuje k zemi).
 //
 //  POSTUP TESTU:
 //    1. Bez hadičky                      -> čekáme VZDUCH
@@ -35,8 +37,8 @@
 //    3. Hadička naplněná vodou           -> KAPALINA
 //    4. Stříkačkou protlačit vodu s bublinami -> úseky vzduchu
 //       (délka pulzu, odhad objemu při průtoku FLOW_ML_PER_S)
-//    5. Plná hadička, odpojit žlutý / zelený vodič -> NESOULAD
-//       (v suché hadičce zůstane VZDUCH – bezpečný stav, bez nesouladu)
+//    5. Odpojit zelený: plná hadička -> NESOULAD hned.
+//       Odpojit žlutý: suchá hadička -> NESOULAD hned, plná až se vzduchem.
 //
 //  PŘÍKAZY (Serial Monitor, 115200 Bd):
 //    ?  stav a statistika     r  vynulovat statistiku
@@ -56,8 +58,8 @@
 #define PIN_BUBBLE_B          12      // PB4 / PCINT4 – zelený vodič
 #define LIQUID_LEVEL_A        HIGH    // úroveň kanálu A pro "kapalina"
 #define LIQUID_LEVEL_B        LOW     // úroveň kanálu B pro "kapalina"
-// Režim vstupů: utržený vodič = úroveň "vzduch" (A: externí pull-down)
-#define INPUT_MODE_A          INPUT
+// Režim vstupů (výstupy senzoru stahují k zemi, HIGH dodá pull-up)
+#define INPUT_MODE_A          INPUT_PULLUP
 #define INPUT_MODE_B          INPUT_PULLUP
 #define DUAL_DEFAULT          1       // 1 = kontrola obou kanálů, 0 = jen A
 
@@ -492,7 +494,7 @@ static void setupPins() {
 void setup() {
     Serial.begin(BAUD_RATE);
     Serial.println(F("# Test senzoru bublin MLU02-225S"));
-    Serial.println(F("# A=D11 (zluty, H=kapalina, 10k na GND) B=D12 (zeleny, L=kapalina)"));
+    Serial.println(F("# A=D11 (zluty, H=kapalina) B=D12 (zeleny, L=kapalina)"));
     Serial.println(F("# prikazy: ? r p v d a"));
     updateAlarmUs();
     printAlarmLimit();
