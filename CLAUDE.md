@@ -79,7 +79,10 @@ Platforma: Arduino Uno (ATmega328P @ 16 MHz).
 
 - **Vzduchová stříkačka**: 10 ml (0,2 ml/mm), krokový motor + trapézová tyč, stoupání 8 mm/ot.
 - **Fyziologická stříkačka**: 60 ml (0,625 ml/mm), krokový motor + trapézová tyč, stoupání 8 mm/ot., zpětná klapka
-- **Pacientská hadička**: délka 40 cm, vnitřní průměr 1 mm (~0,31 ml objem)
+- **Pacientská hadička**: AGmed „Hadička spojovací 1,8 × 450 mm LL“ (REF ES-101-450),
+  délka 45 cm, vnitřní průměr **1,8 mm**, vnější **3 mm** (změřeno) → objem **≈ 1,15 ml**;
+  při 1 ml / 4 s urazí kapalina od ventilu k pacientovi ≈ 4,6 s. Výrobce ji
+  označuje „pouze pro gravitační aplikaci“ (předtlak ≈ 9 kPa ≈ 90 cm vodního sloupce)
 - **Zpětný ventil v pacientské cestě se nepoužívá** (21. 12. zkoušen, ucpával
   tok i v propustném směru) – zpětný tok hlídá servo ventil pacienta.
 - **Penicilinka**: náplň **10 ml nebo 25 ml** (klávesa a pin se dál jmenují
