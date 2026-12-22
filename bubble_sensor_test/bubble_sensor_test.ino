@@ -43,6 +43,11 @@
 //    p  periodický stav zap/vyp
 //    v  výpis každé hrany (surové úrovně A/B, posun mezi kanály)
 //    d  dva kanály / jen kanál A
+//    a  práh alarmu: "a" + Enter vypíše, "a0.5" + Enter nastaví [ml]
+//
+//  ALARM: úsek vzduchu delší než práh (výchozí ALARM_AIR_ML_DEFAULT)
+//  se ohlásí HNED při jeho dosažení, ne až po průchodu bubliny. Práh
+//  v ml se přepočte na čas při průtoku FLOW_ML_PER_S.
 // ============================================================
 #include <Arduino.h>
 
@@ -72,6 +77,12 @@
 #define US_PER_S        1000000.0f
 #define US_PER_MS          1000UL
 #define MM3_PER_ML         1000.0f
+
+// === ALARM VZDUCHU (práh nastavitelný za běhu příkazem 'a') ===
+#define ALARM_AIR_ML_DEFAULT  0.5f    // úsek vzduchu >= práh -> ALARM
+#define ALARM_AIR_ML_MIN      0.01f   // povolený rozsah příkazu 'a'
+#define ALARM_AIR_ML_MAX      2.0f
+#define CMD_BUF_SIZE            8     // číslo za příkazem 'a'
 
 // === KRUHOVÝ BUFFER HRAN (plní ISR, čte loop) ===
 #define EDGE_BUF_SIZE         32      // mocnina 2
@@ -113,6 +124,17 @@ static uint16_t gasCount = 0;
 static uint32_t gasMinUs = 0xFFFFFFFFUL;
 static uint32_t gasMaxUs = 0;
 static uint16_t mismatchCount = 0;
+static uint16_t alarmCount = 0;
+
+// --- alarm vzduchu ---
+static float    alarmMl = ALARM_AIR_ML_DEFAULT;
+static uint32_t alarmUs = 0;               // práh přepočtený na čas
+static bool     alarmed = false;           // aktuální úsek už ohlášen
+
+// --- zadání čísla za příkazem 'a' ---
+static bool     cmdActive = false;
+static char     cmdBuf[CMD_BUF_SIZE];
+static uint8_t  cmdLen = 0;
 static uint32_t lastStatusMs = 0;
 
 static const char TXT_LIQUID[]   PROGMEM = "KAPALINA";
@@ -235,6 +257,7 @@ static void transition(LineState to, uint32_t atUs) {
     }
     stable = to;
     stableUs = atUs;
+    alarmed = false;                     // nový úsek - alarm znovu možný
 }
 
 // Nové úrovně z ISR. Krátký nesoulad A/B (hrany kanálů nejsou přesně
@@ -317,6 +340,8 @@ static void printStatus() {
     }
     Serial.print(F(" | nesoulad "));
     Serial.print(mismatchCount);
+    Serial.print(F("x | alarm "));
+    Serial.print(alarmCount);
     Serial.println('x');
 }
 
@@ -325,6 +350,7 @@ static void resetStats() {
     gasMinUs = 0xFFFFFFFFUL;
     gasMaxUs = 0;
     mismatchCount = 0;
+    alarmCount = 0;
     Serial.println(F("# statistika vynulovana"));
 }
 
@@ -338,14 +364,88 @@ static void restartState() {
     stableUs = micros();
     lastEdgeUs = stableUs;
     inMismatch = false;
+    alarmed = false;
     Serial.print(F("# vychozi stav: "));
     printStateName(stable);
     Serial.println();
 }
 
+// Práh alarmu v ml -> doba úseku vzduchu při FLOW_ML_PER_S.
+static void updateAlarmUs() {
+    alarmUs = (uint32_t)(alarmMl / FLOW_ML_PER_S * US_PER_S);
+}
+
+static void printAlarmLimit() {
+    Serial.print(F("# prah alarmu "));
+    Serial.print(alarmMl, 2);
+    Serial.print(F(" ml = "));
+    printUsAsMs(alarmUs);
+    Serial.print(F(" vzduchu (pri "));
+    Serial.print(FLOW_ML_PER_S, 2);
+    Serial.println(F(" ml/s)"));
+}
+
+// Úsek vzduchu dosáhl prahu - ohlásit hned, jednou za úsek.
+static void checkAirAlarm() {
+    if (stable != LS_GAS || alarmed) {
+        return;
+    }
+    uint32_t now = micros();
+    if (now - stableUs < alarmUs) {
+        return;
+    }
+    alarmed = true;
+    alarmCount++;
+    printTimestamp(now);
+    Serial.print(F("*** ALARM VZDUCH >= "));
+    Serial.print(alarmMl, 2);
+    Serial.println(F(" ml"));
+}
+
+// Nový práh z textu za 'a' (desetinná tečka i čárka).
+static void applyAlarmCmd() {
+    if (cmdLen == 0) {
+        printAlarmLimit();
+        return;
+    }
+    cmdBuf[cmdLen] = '\0';
+    float ml = atof(cmdBuf);
+    if (ml < ALARM_AIR_ML_MIN || ml > ALARM_AIR_ML_MAX) {
+        Serial.print(F("# prah mimo rozsah "));
+        Serial.print(ALARM_AIR_ML_MIN, 2);
+        Serial.print(F(" - "));
+        Serial.print(ALARM_AIR_ML_MAX, 2);
+        Serial.println(F(" ml"));
+        return;
+    }
+    alarmMl = ml;
+    updateAlarmUs();
+    printAlarmLimit();
+}
+
+// Znaky za příkazem 'a' až do konce řádku.
+static void collectCmdChar(char c) {
+    if (c == '\n' || c == '\r') {
+        cmdActive = false;
+        applyAlarmCmd();
+        return;
+    }
+    if (c == ',') {
+        c = '.';
+    }
+    bool numeric = (c >= '0' && c <= '9') || c == '.';
+    if (numeric && cmdLen < CMD_BUF_SIZE - 1) {
+        cmdBuf[cmdLen++] = c;
+    }
+}
+
 static void handleSerial() {
     while (Serial.available() > 0) {
         char c = Serial.read();
+        if (cmdActive) {
+            collectCmdChar(c);
+            continue;
+        }
         switch (c) {
             case '?': printStatus(); break;
             case 'r': resetStats(); break;
@@ -364,6 +464,10 @@ static void handleSerial() {
                 Serial.println(dual ? F("# rezim: 2 kanaly (A+B)")
                                     : F("# rezim: jen kanal A"));
                 restartState();
+                break;
+            case 'a':
+                cmdActive = true;
+                cmdLen = 0;
                 break;
             default: break;          // Enter, mezery a neznámé znaky
         }
@@ -389,7 +493,9 @@ void setup() {
     Serial.begin(BAUD_RATE);
     Serial.println(F("# Test senzoru bublin MLU02-225S"));
     Serial.println(F("# A=D11 (zluty, H=kapalina, 10k na GND) B=D12 (zeleny, L=kapalina)"));
-    Serial.println(F("# prikazy: ? r p v d"));
+    Serial.println(F("# prikazy: ? r p v d a"));
+    updateAlarmUs();
+    printAlarmLimit();
     setupPins();
     restartState();
     printStatus();
@@ -398,6 +504,7 @@ void setup() {
 void loop() {
     drainEdges();
     checkMismatchTimeout();
+    checkAirAlarm();
     handleSerial();
     if (periodic && (millis() - lastStatusMs >= STATUS_PERIOD_MS)) {
         lastStatusMs = millis();
