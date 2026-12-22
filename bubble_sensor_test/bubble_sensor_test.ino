@@ -15,16 +15,19 @@
 //    červený  +5 V                    -> 5V
 //    černý    GND                     -> GND
 //    žlutý    HIGH = kapalina         -> D11 (kanál A)
-//    zelený   LOW  = kapalina         -> D12 (kanál B)
+//             + rezistor 10 kOhm z D11 na GND (pull-down, NUTNÝ)
+//    zelený   LOW  = kapalina         -> D12 (kanál B, interní pull-up)
 //    hnědý    signál autotestu        -> ZATÍM NEPŘIPOJOVAT (směr a
 //             význam neznámé; nejdřív změřit multimetrem proti GND)
-//  Pro jediný signálový vodič připojit ho na D11 a přepnout
-//  příkazem 'd' (nebo DUAL_DEFAULT 0).
+//  Režim jen kanálu A: příkaz 'd' (nebo DUAL_DEFAULT 0).
 //
-//  PROČ DVA KANÁLY: oba vstupy mají interní pull-up, takže utržený
-//  vodič se čte jako HIGH. Výstupy jsou doplňkové (A = not B) – každý
-//  trvalý stav "A == B" je NESOULAD = porucha vodiče nebo napájení.
-//  Jediný kanál "HIGH = kapalina" by utržený vodič četl jako kapalinu.
+//  PROČ DVA KANÁLY A PROČ PULL-DOWN: výstupy jsou doplňkové (A = not B),
+//  každý trvalý stav "A == B" je NESOULAD = porucha vodiče nebo napájení.
+//  Utržený vodič se musí na OBOU kanálech číst jako VZDUCH: žlutý
+//  (H = kapalina) proto drží dole externí pull-down, zelený (L = kapalina)
+//  nahoře interní pull-up. S pull-upem i na žlutém by se jeho utržení
+//  v plné hadičce četlo jako kapalina a projevilo by se až s bublinou
+//  (ověřeno 22. 12.: odpojený žlutý v plné hadičce bez nesouladu).
 //
 //  POSTUP TESTU:
 //    1. Bez hadičky                      -> čekáme VZDUCH
@@ -32,7 +35,8 @@
 //    3. Hadička naplněná vodou           -> KAPALINA
 //    4. Stříkačkou protlačit vodu s bublinami -> úseky vzduchu
 //       (délka pulzu, odhad objemu při průtoku FLOW_ML_PER_S)
-//    5. Odpojit žlutý / zelený vodič     -> NESOULAD
+//    5. Plná hadička, odpojit žlutý / zelený vodič -> NESOULAD
+//       (v suché hadičce zůstane VZDUCH – bezpečný stav, bez nesouladu)
 //
 //  PŘÍKAZY (Serial Monitor, 115200 Bd):
 //    ?  stav a statistika     r  vynulovat statistiku
@@ -47,6 +51,9 @@
 #define PIN_BUBBLE_B          12      // PB4 / PCINT4 – zelený vodič
 #define LIQUID_LEVEL_A        HIGH    // úroveň kanálu A pro "kapalina"
 #define LIQUID_LEVEL_B        LOW     // úroveň kanálu B pro "kapalina"
+// Režim vstupů: utržený vodič = úroveň "vzduch" (A: externí pull-down)
+#define INPUT_MODE_A          INPUT
+#define INPUT_MODE_B          INPUT_PULLUP
 #define DUAL_DEFAULT          1       // 1 = kontrola obou kanálů, 0 = jen A
 
 // === VYHODNOCENÍ ===
@@ -364,8 +371,8 @@ static void handleSerial() {
 }
 
 static void setupPins() {
-    pinMode(PIN_BUBBLE_A, INPUT_PULLUP);
-    pinMode(PIN_BUBBLE_B, INPUT_PULLUP);
+    pinMode(PIN_BUBBLE_A, INPUT_MODE_A);
+    pinMode(PIN_BUBBLE_B, INPUT_MODE_B);
     regA = portInputRegister(digitalPinToPort(PIN_BUBBLE_A));
     regB = portInputRegister(digitalPinToPort(PIN_BUBBLE_B));
     maskA = digitalPinToBitMask(PIN_BUBBLE_A);
@@ -381,7 +388,7 @@ static void setupPins() {
 void setup() {
     Serial.begin(BAUD_RATE);
     Serial.println(F("# Test senzoru bublin MLU02-225S"));
-    Serial.println(F("# A=D11 (zluty, H=kapalina) B=D12 (zeleny, L=kapalina)"));
+    Serial.println(F("# A=D11 (zluty, H=kapalina, 10k na GND) B=D12 (zeleny, L=kapalina)"));
     Serial.println(F("# prikazy: ? r p v d"));
     setupPins();
     restartState();
