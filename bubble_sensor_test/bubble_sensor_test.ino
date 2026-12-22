@@ -7,8 +7,8 @@
 //
 //  SENZOR (údaje prodejce, AliExpress 1005012090033726):
 //    5 VDC, max. 14 mA, dva doplňkové TTL výstupy (5 V / 0 V),
-//    odezva < 500 us, zaručená bublina >= 15 ul (v hadičce ID 1 mm
-//    úsek ~19 mm), měkká hadička s vnějším průměrem 3,5–4,5 mm,
+//    odezva < 500 us, zaručená bublina >= 15 ul (v hadičce ID 1,8 mm
+//    úsek ~5,9 mm), měkká hadička s vnějším průměrem 3,5–4,5 mm,
 //    konektor SH1.0-5P, upevnění 2x díra 2,5 mm, rozteč 24,5 mm.
 //
 //  ZAPOJENÍ:
@@ -57,7 +57,9 @@
 #define BAUD_RATE           115200
 
 // === HADIČKA A PRŮTOK (jen pro odhad objemu z délky pulzu) ===
-#define TUBE_ID_MM            1.0f    // vnitřní průměr pacientské hadičky
+// Pacientská hadička AGmed 1,8 x 450 mm LL: ID 1,8 mm, OD 3 mm (změřeno;
+// pod rozsahem senzoru 3,5–4,5 mm, v drážce sedí těsně – ověřit testem)
+#define TUBE_ID_MM            1.8f    // vnitřní průměr pacientské hadičky
 #define FLOW_ML_PER_S         0.25f   // průtok při aplikaci (1 ml / 4 s)
 #define UL_PER_ML          1000.0f
 #define US_PER_S        1000000.0f
