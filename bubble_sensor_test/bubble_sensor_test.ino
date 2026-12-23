@@ -16,9 +16,7 @@
 //    černý    GND                     -> GND
 //    žlutý    HIGH = kapalina         -> D11 (kanál A, interní pull-up)
 //    zelený   LOW  = kapalina         -> D12 (kanál B, interní pull-up)
-//    Žádné externí rezistory: s 10 kOhm z D11 na GND hlásil žlutý
-//    v kapalině vzduch (22. 12.) – výstup nejspíš jen stahuje k zemi
-//    (otevřený kolektor), HIGH dodá až pull-up. Ověřit multimetrem.
+//    Bez externích rezistorů (rozhodnutí 23. 12.) – jen interní pull-upy.
 //    hnědý    signál autotestu        -> ZATÍM NEPŘIPOJOVAT (směr a
 //             význam neznámé; nejdřív změřit multimetrem proti GND)
 //  Režim jen kanálu A: příkaz 'd' (nebo DUAL_DEFAULT 0).
@@ -58,7 +56,7 @@
 #define PIN_BUBBLE_B          12      // PB4 / PCINT4 – zelený vodič
 #define LIQUID_LEVEL_A        HIGH    // úroveň kanálu A pro "kapalina"
 #define LIQUID_LEVEL_B        LOW     // úroveň kanálu B pro "kapalina"
-// Režim vstupů (výstupy senzoru stahují k zemi, HIGH dodá pull-up)
+// Režim vstupů: interní pull-up, bez externích rezistorů
 #define INPUT_MODE_A          INPUT_PULLUP
 #define INPUT_MODE_B          INPUT_PULLUP
 #define DUAL_DEFAULT          1       // 1 = kontrola obou kanálů, 0 = jen A
